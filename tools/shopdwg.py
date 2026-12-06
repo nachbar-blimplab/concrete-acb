@@ -7,7 +7,7 @@ import ezdxf
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'drawings')
 DATE = '2026-12-06'
-REV = 'B'
+REV = 'C'
 
 # ---------------- design data ----------------
 t = 0.1196           # 11 ga duct sheet
@@ -121,7 +121,7 @@ def frame(c, title, sheet, nsheets, scale_note):
     c.line(x0, y0 + 0.9 * inch, x0 + w, y0 + 0.9 * inch); c.line(x0, y0 + 0.45 * inch, x0 + w, y0 + 0.45 * inch)
     for fx in (2.6, 4.2, 5.2): c.line(x0 + fx * inch, y0, x0 + fx * inch, y0 + 0.45 * inch)
     c.setFont('Helvetica-Bold', 12); c.drawString(x0 + 0.1 * inch, y0 + 1.07 * inch, title)
-    c.setFont('Helvetica', 8); c.drawString(x0 + 0.1 * inch, y0 + 0.62 * inch, 'Concrete-block air curtain burner, PW-12M duct and wall bracket   |   BlimpLab / D. Nachbar')
+    c.setFont('Helvetica', 8); c.drawString(x0 + 0.1 * inch, y0 + 0.62 * inch, 'Concrete-block air curtain burner, PW-12M duct and wall bracket   |   Nextchar / D. Nachbar')
     c.setFont('Helvetica', 6.5)
     for fx, lab, val in ((0.1, 'DWG NO.', f'ACB-SD-{sheet:02d}'), (2.7, 'DATE', DATE), (4.3, 'REV', REV), (5.3, 'SHEET', f'{sheet} OF {nsheets}')):
         c.drawString(x0 + fx * inch, y0 + 0.33 * inch, lab)
@@ -366,7 +366,7 @@ def sheet3(c):
     rows.append(['', 'HARDWARE (BY OTHERS): 6X 1/2 WEDGE ANCHOR', '', '', ''])
     table(c, 10.45, 3.2, ['PART', 'DESCRIPTION', 'MATERIAL', 'QTY', 'LB'], rows, [0.45, 2.85, 1.35, 0.4, 0.5])
     notes(c, 0.6, 3.3, 'NOTES', [
-        '1. Design load 300 lb: 2 x 150 lb design weight (PW-12M shipping weight 135 lb).',
+        '1. Design load 400 lb: 2 x 200 lb blower design weight (PW-12M shipping weight 135 lb).',
         '2. Welds: 1/4 fillet, all around at SH1-BP1 and G1-SH1/BP1. Weld both sides of SH1 at BP1.',
         '3. Shelf top is set so the bottom of the blower outlet is level with the top of block',
         '    (duct floor). Nominal 14.00 below block top: VERIFY with blower in hand. Anchor slots',
@@ -415,8 +415,8 @@ def sheet4(c):
     v.text(G_H + 1.5, gv / 2 - 1.6, '0.75 X 45 DEG CORNER CLIP FOR WELD CLEARANCE', 7, 'l')
 
 def pdf():
-    c = canvas.Canvas(os.path.join(OUT, 'ACB-shop-drawings-duct-bracket-revB.pdf'), pagesize=(PW, PH))
-    c.setTitle('ACB duct and PW-12M bracket shop drawings, rev B'); c.setAuthor('D. Nachbar')
+    c = canvas.Canvas(os.path.join(OUT, 'ACB-shop-drawings-duct-bracket-revC.pdf'), pagesize=(PW, PH))
+    c.setTitle('ACB duct and PW-12M bracket shop drawings, rev C'); c.setAuthor('D. Nachbar')
     for f in (sheet1, sheet2, sheet3, sheet4): f(c); c.showPage()
     c.save()
 
