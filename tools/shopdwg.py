@@ -7,7 +7,7 @@ import ezdxf
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'drawings')
 DATE = '2026-12-06'
-REV = 'A'
+REV = 'B'
 
 # ---------------- design data ----------------
 t = 0.1196           # 11 ga duct sheet
@@ -27,8 +27,6 @@ t_top_v = t / math.cos(slope)
 F_H = t + HI_FACE + t_top_v                 # face plate height
 N_SLOT, PITCH, SL, SW = 31, 1.5, 1.0, 0.5
 SLOT_Z = t + HI_FACE / 2                    # slot centre above face plate bottom
-POST_Y, POST_X = 14.0, 7.5
-post_len = HI_IN - (HI_IN - HI_FACE) * POST_Y / L
 FL_W, FL_H = WI_IN + 4, HI_IN + 4           # flange outside
 FL_HOLES = [(-3, -1), (0, -1), (3, -1), (-3, 2.5), (3, 2.5), (-3, 6), (0, 6), (3, 6)]  # rel. to opening bottom centre
 CLIP_Y = [6.0, 16.0]                          # clip positions (plan y of clip centre on side wall)
@@ -50,8 +48,7 @@ parts_duct = [
     ('S1', 'Side plate', '11 ga (0.120) HR steel', 2, area_trap(HI_IN, HI_FACE, wall_len) * t * STEEL),
     ('F1', 'Nozzle face plate, 31 slots', '11 ga (0.120) HR steel', 1, W_FACE_O * F_H * t * STEEL),
     ('FL1', 'Inlet flange', '1/4 A36 plate', 1, (FL_W * FL_H - WI_IN * HI_IN) * tf * STEEL),
-    ('C1', 'Anchor clip, L1-1/2x1-1/2x3/16 x 2 lg', 'A36 angle', 4, 0.36),
-    ('P1', f'Internal post, dia 3/8 rd x {post_len:.2f} lg', 'A36 round bar', 2, math.pi * 0.1875**2 * post_len * STEEL),
+    ('C1', 'Anchor clip, L1-1/2x1-1/2x3/16 x 2 lg, welded to S1', 'A36 angle', 4, 0.36),
 ]
 parts_br = [
     ('BP1', 'Back plate', '3/8 A36 plate', 1, (BP_X1 - BP_X0) * (BP_Z1 - BP_Z0) * tb * STEEL),
@@ -156,6 +153,15 @@ def duct_plan_outline():  # outside of side walls, plan coords (x across, y alon
     a, b = W_IN_O / 2, W_FACE_O / 2
     return [(-a, 0), (a, 0), (b, L), (-b, L)]
 
+def clip_plan(sx, cy):
+    # clip footprint in plan: 2.00 along side wall centred at plan y=cy, flat leg 1.50 outboard of S1 outer face
+    ux, uy = sx * dxw / wall_len, L / wall_len          # along wall (inlet -> face)
+    nx, ny = sx * cos_t, -dxw / wall_len                 # outward normal
+    x0 = sx * (W_IN_O / 2 + (W_FACE_O - W_IN_O) / 2 * cy / L)
+    s0 = 1.0 / uy                                         # half-length along wall in plan units
+    p0 = (x0 - ux * 1.0, cy - uy * 1.0); p1 = (x0 + ux * 1.0, cy + uy * 1.0)
+    return [p0, p1, (p1[0] + nx * 1.5, p1[1] + ny * 1.5), (p0[0] + nx * 1.5, p0[1] + ny * 1.5)]
+
 def sheet1(c):
     frame(c, 'SLOT DUCT - ASSEMBLY', 1, 4, 'SCALE: AS NOTED.')
     # PLAN (1:4), inlet at bottom, face at top
@@ -166,19 +172,16 @@ def sheet1(c):
     v.poly([(-FL_W/2, -tf), (FL_W/2, -tf), (FL_W/2, 0), (-FL_W/2, 0)], w=1.0)  # flange edge
     v.poly([(-W_FACE_O/2, L), (W_FACE_O/2, L), (W_FACE_O/2, L + t), (-W_FACE_O/2, L + t)], w=1.0)
     for sx in (-1, 1):
-        v.circle(sx * POST_X, POST_Y, 0.1875, w=0.6)
         for cy in CLIP_Y:
-            xw = sx * (W_IN_O/2 + (W_FACE_O - W_IN_O)/2 * cy / L)
-            v.poly([(xw, cy - 1), (xw + sx * 1.5, cy - 1), (xw + sx * 1.5, cy + 1), (xw, cy + 1)], w=0.7)
+            v.poly(clip_plan(sx, cy), w=0.7)
     v.dim(-a, -tf, a, -tf, -0.45, f'{WI_IN:.2f} INSIDE')
     v.dim(-b, L + t, b, L + t, 0.55, f'{WI_FACE:.2f} INSIDE')
     v.dim(-W_FACE_O/2, L + t, W_FACE_O/2, L + t, 0.85, f'{W_FACE_O:.2f} OUTSIDE')
     v.dim(W_FACE_O/2 + 0.5, 0, W_FACE_O/2 + 0.5, L, -0.35, f'{L:.2f}')
-    v.dim(POST_X, 0, POST_X, POST_Y, 0.25, f'{POST_Y:.2f}')
-    v.dim(0, POST_Y, POST_X, POST_Y, 0.18, f'{POST_X:.2f}')
+    q = clip_plan(1, CLIP_Y[0]); v.dim(W_FACE_O/2 + 0.5, 0, W_FACE_O/2 + 0.5, CLIP_Y[0], -0.75, f'{CLIP_Y[0]:.2f}')
+    v.dim(W_FACE_O/2 + 0.5, CLIP_Y[0], W_FACE_O/2 + 0.5, CLIP_Y[1], -0.75, f'{CLIP_Y[1] - CLIP_Y[0]:.2f}')
     xw = W_IN_O/2 + (W_FACE_O - W_IN_O)/2 * CLIP_Y[1] / L
-    v.leader(-xw - 1.5, CLIP_Y[1], -xw - 8, CLIP_Y[1] + 3, 'C1 (4 PL)')
-    v.leader(-POST_X, POST_Y, -POST_X - 4, POST_Y - 5, 'P1 (2 PL) HIDDEN')
+    v.leader(-xw - 1.0, CLIP_Y[1] + 0.3, -xw + 4, CLIP_Y[1] + 5, 'C1 CLIP (4 PL) ON S1, SEE SHT 2')
     v.text(0, -5.5, 'PLAN VIEW   SCALE 1:6', 9, 'c', True)
     v.text(0, -6.6, 'INLET AT BOTTOM (OUTER WALL FACE); SLOT FACE AT TOP (FIRE SIDE)', 7, 'c')
     # SIDE SECTION on centreline (1:4), inlet left
@@ -187,7 +190,6 @@ def sheet1(c):
     s.poly([(0, HI_IN), (L, HI_FACE), (L, HI_FACE + t_top_v), (0, HI_IN + t_top_v)], w=1.0)  # top
     s.poly([(L, -t), (L + t, -t), (L + t, F_H - t), (L, F_H - t)], w=1.0)                   # face
     s.poly([(-tf, -2), (0, -2), (0, HI_IN + 2), (-tf, HI_IN + 2)], w=1.0)                   # flange
-    s.line(POST_Y, 0, POST_Y, post_len, w=1.4)
     s.line(-3, -t - 0.02, L + 3, -t - 0.02, w=0.5, dash=([6, 2, 1, 2], 0))
     s.text(L + 3.2, -t - 0.6, 'TOP OF BLOCK', 6.5)
     s.dim(-tf, 0, -tf, HI_IN, 0.5, f'{HI_IN:.2f}')
@@ -221,12 +223,12 @@ def sheet1(c):
     notes(c, 10.45, 8.3, 'NOTES', [
         '1. Duct dims are INSIDE unless noted. Plates butt-fit as shown; seal-weld all seams airtight',
         '    (continuous fillet or stitch + seal). Duct runs at up to 8 in w.c. (0.3 psi).',
-        '2. Fit-up order: B1 > S1 (2) > P1 (2) > T1 (plug-weld P1 through T1) > F1 > FL1 > C1 (4).',
+        '2. Fit-up order: B1 > S1 (2) > T1 > F1 > FL1 > C1 (4). C1 welds to S1 only, not to B1.',
         '3. Side plates meet end plates at ~48 deg. Bevel ends or square-cut and fill with weld.',
         '4. Slots laser or plasma cut; no dross on inside. Slot size is critical: 0.50 +/-0.02 tall.',
         '5. Inlet flange hole pattern is NOMINAL. Verify against PW-12M outlet flange before cutting.',
         '6. Finish: high-temp paint (1200 F) outside, or bare.',
-        '7. Duct sits flat on top of block; C1 clips take 3/8 wedge anchors (by others).',
+        '7. Duct sits flat on top of block; C1 clips (on S1) take 3/8 wedge anchors (by others).',
         '8. Quantity: 2 per 8 ft burner, +1 per added 4 ft. Please quote 2 and 4.',
     ])
     # isometric
@@ -255,13 +257,9 @@ def sheet2(c):
     # T1
     v = View(c, 4.9, 1.15, 1/6)
     v.poly([(-a, 0), (a, 0), (b, top_true), (-b, top_true)])
-    for sx in (-1, 1): v.circle(sx * POST_X, POST_Y * top_true / L, 0.219)
     v.dim(-a, 0, a, 0, -0.3, f'{W_IN_O:.3f}'); v.dim(-b, top_true, b, top_true, 0.3, f'{W_FACE_O:.3f}')
     v.dim(b + 0.5, 0, b + 0.5, top_true, -0.3, f'{top_true:.3f} (TRUE LENGTH)')
-    v.dim(POST_X, 0, POST_X, POST_Y * top_true / L, -0.25, f'{POST_Y * top_true / L:.3f}')
-    v.dim(-POST_X, POST_Y * top_true / L, POST_X, POST_Y * top_true / L, 0.2, f'{2 * POST_X:.2f}')
-    v.text(0, POST_Y * top_true / L - 4.5, 'T1 TOP PLATE  11 GA  QTY 1', 8.5, 'c', True)
-    v.text(0, POST_Y * top_true / L - 6.0, '2X DIA 0.438 PLUG-WELD HOLES FOR P1', 7, 'c')
+    v.text(0, 9.5, 'T1 TOP PLATE  11 GA  QTY 1', 8.5, 'c', True)
     v.text(0, 3.0, f'BENDS: NONE. PLATE SLOPES {math.degrees(slope):.1f} DEG IN ASSY.', 7, 'c')
     # S1
     v = View(c, 10.2, 9.0, 1/6)
@@ -289,15 +287,27 @@ def sheet2(c):
     v.dim(-3, HI_IN + 2, 3, HI_IN + 2, 0.25, '6.00'); v.dim(-FL_W/2, -1, -FL_W/2, 6, 0.3, '7.00')
     v.text(0, -3.4, 'FL1 INLET FLANGE  1/4 PLATE  QTY 1  SCALE 1:3', 8.5, 'c', True)
     v.text(0, -4.3, '8X DIA 0.406 NOMINAL - VERIFY TO BLOWER', 7, 'c')
-    # C1, P1
-    v = View(c, 13.7, 4.2, 0.5)
-    v.poly([(0, 0), (2, 0), (2, 1.5), (0, 1.5)]); v.circle(1.0, 0.85, 0.219)
-    v.dim(0, 0, 2, 0, -0.25, '2.00'); v.dim(2, 0, 2, 1.5, -0.25, '1.50'); v.dim(0, 0.85, 1.0, 0.85, 0.12, '1.00')
-    v.text(1, -1.6, 'C1 ANCHOR CLIP  L1-1/2X1-1/2X3/16', 8, 'c', True)
-    v.text(1, -2.4, 'QTY 4. DIA 0.438 HOLE IN FLAT LEG.', 7, 'c')
-    v.text(1, -3.2, 'WELD UPRIGHT LEG TO S1 AT 6.0 AND', 7, 'c'); v.text(1, -4.0, '16.0 FROM INLET (PLAN), FLAT LEG DOWN.', 7, 'c')
-    v = View(c, 14.2, 5.3, 0.5)
-    v.text(0, 0, f'P1 POST  DIA 3/8 RD BAR X {post_len:.2f}  QTY 2', 8, 'c', True)
+    # C1: flat leg (top view) and section through S1 + clip
+    v = View(c, 13.4, 5.35, 0.5)
+    v.poly([(0, 0), (2, 0), (2, 1.5), (0, 1.5)]); v.line(0, 1.5 - 0.1875, 2, 1.5 - 0.1875, w=0.5, dash=([3, 2], 0))
+    v.circle(1.0, 0.65, 0.219)
+    v.dim(0, 0, 2, 0, -0.22, '2.00'); v.dim(0, 0.65, 1.0, 0.65, 0.12, '1.00')
+    v.dim(0, 0, 0, 0.65, 0.25, '0.65')
+    v.text(1, 1.75, 'FLAT LEG, TOP VIEW', 6.5, 'c')
+    k = View(c, 15.55, 4.95, 0.5)  # section: S1 vertical at x=0..t, clip outboard (+x), block top at y=0
+    k.line(-0.8, 0, 1.9, 0, w=0.5, dash=([6, 2, 1, 2], 0)); k.text(-0.8, -0.45, 'BLOCK', 6, 'l')
+    k.poly([(-0.7, 0), (0, 0), (0, t), (-0.7, t)], w=0.6)
+    k.poly([(0, 0), (t, 0), (t, 2.6), (0, 2.6)], w=0.8)
+    a = 0.1875
+    k.poly([(t, 0), (t + 1.5, 0), (t + 1.5, a), (t + a, a), (t + a, 1.5), (t, 1.5)], w=1.1)
+    k.dim(t + 1.5, 0, t + 1.5, 1.5, -0.18, '1.50'); k.dim(t, 0, t + 1.5, 0, -0.22, '1.50')
+    k.text(-0.15, 2.0, 'S1', 6.5, 'r'); k.text(-0.75, 0.25, 'B1', 6.5, 'r')
+    k.text(0.5, 2.75, 'SECTION', 6.5, 'c')
+    lines = ['UPRIGHT LEG WELDED TO S1 OUTER FACE,', 'NOT TO B1. FLAT LEG OUTBOARD, FLUSH', 'WITH B1 UNDERSIDE, SITS ON BLOCK.',
+             'DIA 0.438 HOLE FOR 3/8 WEDGE ANCHOR.', f'AT {CLIP_Y[0]:.1f} AND {CLIP_Y[1]:.1f} FROM INLET (PLAN), BOTH SIDES.']
+    c.setFont('Helvetica-Bold', 8); c.drawString(13.3 * inch, 4.25 * inch, 'C1 ANCHOR CLIP  QTY 4  SCALE 1:2')
+    c.setFont('Helvetica', 7); c.drawString(13.3 * inch, 4.08 * inch, 'L1-1/2 X 1-1/2 X 3/16 X 2.00 LG, A36')
+    for i, ln in enumerate(lines): c.drawString(13.3 * inch, (3.9 - 0.16 * i) * inch, ln)
 
 def sheet3(c):
     frame(c, 'PW-12M WALL BRACKET - ASSEMBLY', 3, 4, 'SCALE 1:6.')
@@ -356,7 +366,7 @@ def sheet3(c):
     rows.append(['', 'HARDWARE (BY OTHERS): 6X 1/2 WEDGE ANCHOR', '', '', ''])
     table(c, 10.45, 3.2, ['PART', 'DESCRIPTION', 'MATERIAL', 'QTY', 'LB'], rows, [0.45, 2.85, 1.35, 0.4, 0.5])
     notes(c, 0.6, 3.3, 'NOTES', [
-        '1. Design load 300 lb (2x assumed blower weight of 150 lb; verify actual).',
+        '1. Design load 300 lb: 2 x 150 lb design weight (PW-12M shipping weight 135 lb).',
         '2. Welds: 1/4 fillet, all around at SH1-BP1 and G1-SH1/BP1. Weld both sides of SH1 at BP1.',
         '3. Shelf top is set so the bottom of the blower outlet is level with the top of block',
         '    (duct floor). Nominal 14.00 below block top: VERIFY with blower in hand. Anchor slots',
@@ -405,8 +415,8 @@ def sheet4(c):
     v.text(G_H + 1.5, gv / 2 - 1.6, '0.75 X 45 DEG CORNER CLIP FOR WELD CLEARANCE', 7, 'l')
 
 def pdf():
-    c = canvas.Canvas(os.path.join(OUT, 'ACB-shop-drawings-duct-bracket-revA.pdf'), pagesize=(PW, PH))
-    c.setTitle('ACB duct and PW-12M bracket shop drawings, rev A'); c.setAuthor('D. Nachbar')
+    c = canvas.Canvas(os.path.join(OUT, 'ACB-shop-drawings-duct-bracket-revB.pdf'), pagesize=(PW, PH))
+    c.setTitle('ACB duct and PW-12M bracket shop drawings, rev B'); c.setAuthor('D. Nachbar')
     for f in (sheet1, sheet2, sheet3, sheet4): f(c); c.showPage()
     c.save()
 
@@ -428,8 +438,7 @@ def dxf_part(name, polys=(), circles=(), slots=()):
 def dxfs():
     a, b = W_IN_O / 2, W_FACE_O / 2
     dxf_part('B1_bottom_11ga', [[(-a, 0), (a, 0), (b, L), (-b, L)]])
-    dxf_part('T1_top_11ga', [[(-a, 0), (a, 0), (b, top_true), (-b, top_true)]],
-             circles=[(sx * POST_X, POST_Y * top_true / L, 0.219) for sx in (-1, 1)])
+    dxf_part('T1_top_11ga', [[(-a, 0), (a, 0), (b, top_true), (-b, top_true)]])
     dxf_part('S1_side_11ga_qty2', [[(0, 0), (wall_len, 0), (wall_len, HI_FACE), (0, HI_IN)]])
     x0 = W_FACE_O / 2 - (N_SLOT - 1) * PITCH / 2
     dxf_part('F1_face_11ga', [[(0, 0), (W_FACE_O, 0), (W_FACE_O, F_H), (0, F_H)]],
@@ -446,5 +455,5 @@ def dxfs():
 if __name__ == '__main__':
     os.makedirs(os.path.join(OUT, 'dxf'), exist_ok=True)
     pdf(); dxfs()
-    print('wall_len', round(wall_len, 3), 'top_true', round(top_true, 3), 'W_IN_O', round(W_IN_O, 3), 'W_FACE_O', round(W_FACE_O, 3), 'F_H', round(F_H, 3), 'post', round(post_len, 3))
+    print('wall_len', round(wall_len, 3), 'top_true', round(top_true, 3), 'W_IN_O', round(W_IN_O, 3), 'W_FACE_O', round(W_FACE_O, 3), 'F_H', round(F_H, 3))
     print('duct lb', round(sum(w * q for *_, q, w in parts_duct), 1), 'bracket lb', round(sum(w * q for *_, q, w in parts_br), 1))
