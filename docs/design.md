@@ -37,7 +37,7 @@ Coordinates in feet: x along the length (outside 0 to X = L+4, inside 2 to L+2),
 - Every wall starts with its 6 ft block at its low-coordinate end, then 4 ft blocks.
 - The walls shift 2 ft between courses, so the 6/4 joint moves 2 ft too. For example, the blower-side wall has its joint at x = 6 ft on odd courses and at x = 8 ft on even courses. No vertical joint lines up with one in the course above or below, and each corner alternates which wall runs through it.
 - Longer units: each 4 ft module adds one 4 ft block per long wall per course. End walls stay 6 + 4.
-- A script check confirmed no overlaps, no gaps and no aligned joints for L = 8 to 24 ft.
+- A script check confirmed no overlaps, no gaps and no aligned joints for L = 8 to 32 ft.
 
 ## Block schedule
 
@@ -46,9 +46,11 @@ Coordinates in feet: x along the length (outside 0 to X = L+4, inside 2 to L+2),
 | 8 ft (first build) | 16 | 16 | 32 | 48.0 tons |
 | 12 ft | 24 | 16 | 40 | 57.6 tons |
 | 16 ft | 32 | 16 | 48 | 67.2 tons |
+| 24 ft | 48 | 16 | 64 | 86.4 tons |
+| 32 ft | 64 | 16 | 80 | 105.6 tons |
 | +4 ft | +8 | — | +8 | +9.6 tons |
 
-Outside footprint: 12 ft × (L + 4) ft. The 8 ft build is 12 × 12 ft.
+Outside footprint: 12 ft × (L + 4) ft. The 8 ft build is 12 × 12 ft; the 32 ft unit is 12 × 36 ft with 8 blowers, 8 ducts and 8 brackets.
 
 ## Air system
 
