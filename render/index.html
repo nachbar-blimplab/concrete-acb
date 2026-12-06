@@ -85,8 +85,8 @@ a{color:inherit}
     <p id="air"></p>
     <ul>
       <li>Canarm PW-12M direct-drive pressure blower: 3 hp, 3,600 rpm, 182T frame, 12½ in wheel, three-phase.</li>
-      <li>Each blower sits on a pedestal on the top course of the blower-side wall, axis along the wall, with the outlet rotated to top horizontal discharge so air leaves the top of the housing moving across the firebox.</li>
-      <li>The outlet bolts straight to a tapered duct: a triangle in plan from 4 in wide at the mouth to 48 in at the inner edge of the wall, and 5 in tall at the mouth down to 2 in at the face, with a flat floor.</li>
+      <li>Each blower hangs on a steel bracket bolted to the outside face of the blower-side wall, axis along the wall. The outlet is rotated to top horizontal discharge, with the bottom of the outlet level with the top of the blocks.</li>
+      <li>The outlet bolts straight to a tapered duct lying flat on the wall cap. It runs the full 2 ft wall thickness as a triangle in plan, from 4 in wide at the outer face to 48 in at the inner edge, and tapers from 5 in tall to 2 in.</li>
       <li>Nozzle face: 32 slots per 4 ft duct, each 1 in long × ½ in tall with flat top and bottom and semicircular ends, ½ in apart (1½ in pitch). That's 14.3 in² of open area per blower.</li>
       <li>Estimated operating point per blower: about 650 to 860 CFM at 4.7 to 7.1 in static pressure, with jet velocity around 45 to 55 m/s (slot discharge coefficient 0.62 to 1.0). That's 160 to 215 CFM per foot of curtain.</li>
     </ul>
@@ -96,7 +96,7 @@ a{color:inherit}
     <ul>
       <li>Outside footprint 12 ft × (length + 4 ft).</li>
       <li>No floor: the blocks sit directly on the dirt.</li>
-      <li>Housing and motor sizes are approximate (17 in scroll, 9 × 14 in motor). The 4 × 5 in mouth is from your note.</li><li>With the housing on the wall, the duct is only about 12 in long (mouth to inner edge), and the housing overhangs the outer face by about 5½ in. The slots sit about 13 in above the wall cap.</li>
+      <li>Housing and motor sizes are approximate (17 in scroll, 9 × 14 in motor). The 4 × 5 in mouth is from your note.</li><li>The slot centreline is 1 in above the wall cap, at 8 ft 1 in above grade. The blower housing and motor sit outside the wall, with the housing centre about 8 in below the wall top.</li>
     </ul>
     <p class="small" style="margin-top:14px">Sources: <a href="https://cdn.shopify.com/s/files/1/0972/5538/files/PW_Series_lit.pdf">Canarm PW Series literature</a>, <a href="https://assets.northerntool.com/products/706/documents/manuals/7064091.pdf">Northern Tool spec sheet</a>.</p>
   </aside>
@@ -245,15 +245,17 @@ const motorPaint = new THREE.MeshStandardMaterial({ color: 0x3b3f44, metalness: 
 const darkMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 1 });
 const sh = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return o; };
 
-// Geometry (ft). Blower sits on the top course of the blower-side wall, axis along x,
-// outlet rotated to top horizontal discharge pointing across the firebox (+z).
+// Geometry (ft). Blower hangs on a bracket on the outside face of the blower-side wall,
+// axis along x, outlet rotated to top horizontal discharge pointing across the firebox (+z).
+// Bottom of the outlet is level with the wall cap (y = 8), so the duct floor sits on the cap.
 const IN = 1 / 12;
 const R = 17 / 24;                 // ~17 in scroll housing (approx.)
-const ZC = 0.25, YC = 8 + R + 0.1;  // housing centre: overhangs outer wall face ~5.5 in
-const ZM = ZC + R + 0.05;           // outlet mouth plane
-const YB = YC + R - 5 * IN;         // duct floor = bottom of 4 x 5 in mouth
-const ZF = 2;                       // slot face at inner edge of wall
-const SLOT_Y = YB + 1 * IN;         // slot centreline (face is 2 in tall)
+const ZM = 0;                      // outlet mouth at the outer wall face
+const ZC = ZM - R - 0.05;          // housing centre, outboard of the wall
+const YB = 8;                      // duct floor = bottom of 4 x 5 in mouth = wall cap
+const YC = YB + 5 * IN - R;        // housing centre height
+const ZF = 2;                      // slot face at inner edge of wall
+const SLOT_Y = YB + 1 * IN;        // slot centreline (face is 2 in tall)
 
 function blower() {
   const g = new THREE.Group();
@@ -274,9 +276,17 @@ function blower() {
   for (let i = 0; i < 10; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(1.0, .82, .03), motorPaint); f.rotation.x = i * Math.PI / 10; f.position.copy(mot.position); g.add(f); }
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .14, 32), steel); cap.rotation.z = Math.PI / 2; cap.position.set(mx - 7 * IN - .07, YC, ZC); g.add(cap);
   const jb = new THREE.Mesh(new THREE.BoxGeometry(.35, .25, .3), motorPaint); jb.position.set(mx, YC + .45, ZC); g.add(jb);
-  // pedestal base bolted to the top course
-  const ped = new THREE.Mesh(new THREE.BoxGeometry(1.1, YC - .375 - 8, .7), steel); ped.position.set(mx, 8 + (YC - .375 - 8) / 2, ZC + .1); g.add(ped);
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(1.4, .04, 1.0), steel); plate.position.set(mx, 8.02, ZC + .3); g.add(plate);
+  // wall bracket: shelf under the motor and housing, back plate on the outer face, two braces
+  const shelfY = YC - R - .05, sz0 = ZC - .55, sz1 = ZM;
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.1, .08, sz1 - sz0), steel); shelf.position.set(-.5, shelfY - .04, (sz0 + sz1) / 2); g.add(shelf);
+  const rh = YC - .375 - shelfY;
+  const rise = new THREE.Mesh(new THREE.BoxGeometry(1.1, rh, .6), steel); rise.position.set(mx, shelfY + rh / 2, ZC); g.add(rise);
+  const hsup = new THREE.Mesh(new THREE.BoxGeometry(.4, .08, .5), steel); hsup.position.set(0, shelfY + .04, ZC); g.add(hsup);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.6, .06), steel); back.position.set(-.5, shelfY - .8, ZM - .03); g.add(back);
+  for (const dx of [-1.4, .4]) {
+    const len = Math.hypot(sz1 - sz0, 1.4), br = new THREE.Mesh(new THREE.BoxGeometry(.08, len, .08), steel);
+    br.position.set(dx, shelfY - .7, (sz0 + sz1) / 2); br.rotation.x = -Math.atan2(sz1 - sz0, 1.4); g.add(br);
+  }
   return sh(g);
 }
 
@@ -312,9 +322,6 @@ function buildMachinery() {
       const m = new THREE.Mesh(slotGeo, darkMat);
       m.position.set(xc - 24 * IN + .75 * IN + 1.5 * IN * k, SLOT_Y, ZF + .003); machGroup.add(m);
     }
-    // duct supports from wall cap
-    for (const dx of [-1.6, 1.6]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.1, YB - 8, .1), steel); leg.position.set(xc + dx, 8 + (YB - 8) / 2, ZF - .12); machGroup.add(leg); }
-    const legC = new THREE.Mesh(new THREE.BoxGeometry(.1, YB - 8, .1), steel); legC.position.set(xc, 8 + (YB - 8) / 2, ZM + .25); machGroup.add(legC);
   }
   sh(machGroup);
   world.add(machGroup);
@@ -379,7 +386,7 @@ function bom() {
   });
   $('bom').innerHTML = rows.join('') + `<tr><td><b>Total</b></td><td class="n"><b>${totN}</b></td><td></td><td class="n"><b>${(tot / 2000).toFixed(1)} t</b></td></tr>`;
   const nb = L / 4;
-  $('air').textContent = `${nb} blowers for ${L} ft of inside length. Outside footprint ${L + 4} × 12 ft. The wall top is at 8 ft and the blowers reach about 9 ft 6 in. Combined airflow is about ${(nb * 650).toLocaleString()} to ${(nb * 860).toLocaleString()} CFM.`;
+  $('air').textContent = `${nb} blowers for ${L} ft of inside length. Outside footprint ${L + 4} × 12 ft. The wall top is at 8 ft and the ducts rise 5 in above it. Combined airflow is about ${(nb * 650).toLocaleString()} to ${(nb * 860).toLocaleString()} CFM.`;
 }
 
 $('lens').innerHTML = LENS.map(v => `<button data-l="${v}" aria-pressed="${v === L}">${v} ft${v === 8 ? ' (cube)' : ''}</button>`).join('');
@@ -389,8 +396,8 @@ let curView = 'iso';
 function setView(v) {
   curView = v;
   const cx = (L + 4) / 2, s = Math.max(L + 4, 12);
-  const t = v === 'nozzle' ? new THREE.Vector3(4, 9, 1) : new THREE.Vector3(cx, 3.5, 6);
-  const p = { iso: [cx - s * 1.25, s * .95, -s * 1.15], blower: [cx, 5, -s * 1.9], end: [-s * 1.8, 6, 6], top: [cx, s * 2.4, 6.01], nozzle: [5.6, 10.6, 5.2] }[v];
+  const t = v === 'nozzle' ? new THREE.Vector3(4, 8, 0.6) : new THREE.Vector3(cx, 3.5, 6);
+  const p = { iso: [cx - s * 1.25, s * .95, -s * 1.15], blower: [cx, 5, -s * 1.9], end: [-s * 1.8, 6, 6], top: [cx, s * 2.4, 6.01], nozzle: [6.5, 9.6, -3.2] }[v];
   camera.position.set(...p); controls.target.copy(t); controls.update();
   document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
 }
