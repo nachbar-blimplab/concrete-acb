@@ -64,8 +64,6 @@ a{color:inherit}
     <label for="expl">Lift courses apart</label>
     <input type="range" id="expl" min="0" max="100" value="0">
     <label class="ck"><input type="checkbox" id="byLen" checked> Colour blocks by length</label>
-    <label class="ck"><input type="checkbox" id="curtain" checked> Show air curtain</label>
-    <label class="ck"><input type="checkbox" id="fuel" checked> Show fuel load</label>
     <label class="ck"><input type="checkbox" id="mach" checked> Show blowers and ducts</label>
 
     <h2>Block schedule</h2>
@@ -202,7 +200,7 @@ const LEN_COL = { 4: 0xc4c1ba, 6: 0xd9b98a, 8: 0x9fb0bf };
 const edgeMat = new THREE.LineBasicMaterial({ color: 0x3a3833, transparent: true, opacity: .55 });
 
 const world = new THREE.Group(); scene.add(world);
-let blockGroup, machGroup, curtainGroup, fuelGroup, blockMeshes = [];
+let blockGroup, machGroup, blockMeshes = [];
 
 function buildBlocks() {
   if (blockGroup) world.remove(blockGroup);
@@ -235,7 +233,6 @@ function applyBlockStyle() {
   }
   const full = n === 4 && ex === 0;
   if (machGroup) machGroup.visible = full && $('mach').checked;
-  if (curtainGroup) curtainGroup.visible = full && $('curtain').checked;
 }
 
 // ---------- blowers and ducts ----------
@@ -327,55 +324,6 @@ function buildMachinery() {
   world.add(machGroup);
 }
 
-// ---------- air curtain ----------
-function buildCurtain() {
-  if (curtainGroup) world.remove(curtainGroup);
-  curtainGroup = new THREE.Group();
-  const shape = new THREE.Shape();
-  // side profile (z, y): from nozzle at z=2,y=8.6 sweeping to far wall z=10, y≈7.6, rolling down
-  shape.moveTo(2, SLOT_Y + .03); shape.quadraticCurveTo(6, SLOT_Y + .25, 10, SLOT_Y - .9); shape.lineTo(10, SLOT_Y - 1.7); shape.quadraticCurveTo(6, SLOT_Y - .5, 2, SLOT_Y - .03);
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: L - .2, bevelEnabled: false });
-  geo.rotateY(-Math.PI / 2); // extrude along -x; profile z -> ... reposition below
-  const mat = new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false });
-  const m = new THREE.Mesh(geo, mat);
-  // after rotateY(-90°): shape x (our z) -> world z; extrude depth -> world x positive
-  m.position.set(2.1, 0, 0);
-  curtainGroup.add(m);
-  // arrows
-  const amat = new THREE.MeshBasicMaterial({ color: 0x4aa3e0 });
-  for (let x = 3; x < L + 2; x += 2) {
-    const a = new THREE.ArrowHelper(new THREE.Vector3(0, -.08, 1).normalize(), new THREE.Vector3(x, SLOT_Y + .05, 2.3), 4.2, 0x2a86c8, .5, .3);
-    curtainGroup.add(a);
-  }
-  world.add(curtainGroup);
-  curtainGroup.visible = $('curtain').checked;
-}
-// sanity: after rotateY(-PI/2), a point (sx, sy, sz) -> (-sz, sy, sx). Shape x is z-across; extrude z (0..depth) -> x = -depth..0.
-// so we fix by flipping: position x = L+2-0.1 handles it.
-function placeCurtain() { curtainGroup.children[0].position.set(L + 2 - .1, 0, 0); }
-
-// ---------- fuel ----------
-function buildFuel() {
-  if (fuelGroup) world.remove(fuelGroup);
-  fuelGroup = new THREE.Group();
-  const bark = new THREE.MeshStandardMaterial({ color: 0x4a3423, roughness: 1 });
-  const char = new THREE.MeshStandardMaterial({ color: 0x1c1612, roughness: 1, emissive: 0xff4a10, emissiveIntensity: .25 });
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const n = Math.round(L * 7);
-  for (let i = 0; i < n; i++) {
-    const len = 2.5 + rnd() * 4, r = .15 + rnd() * .3;
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.1, len, 9), rnd() < .45 ? char : bark);
-    log.position.set(2.6 + rnd() * (L - 1.2), .3 + rnd() * 2.2, 2.8 + rnd() * 6.4);
-    log.rotation.set(Math.PI / 2 + (rnd() - .5) * .6, rnd() * Math.PI, (rnd() - .5) * .5);
-    log.castShadow = true; fuelGroup.add(log);
-  }
-  const bed = new THREE.Mesh(new THREE.PlaneGeometry(L - .1, 7.9), new THREE.MeshStandardMaterial({ color: 0x2b1a10, emissive: 0xff5a14, emissiveIntensity: .55, roughness: 1 }));
-  bed.rotation.x = -Math.PI / 2; bed.position.set(2 + L / 2, .02, 6); fuelGroup.add(bed);
-  const glow = new THREE.PointLight(0xff7a2a, 1.4, 14, 2); glow.position.set(2 + L / 2, 2.5, 6); fuelGroup.add(glow);
-  world.add(fuelGroup);
-  fuelGroup.visible = $('fuel').checked;
-}
-
 // ---------- UI ----------
 function bom() {
   const counts = {}; for (const b of layout(L)) counts[b.len] = (counts[b.len] || 0) + 1;
@@ -405,12 +353,10 @@ document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', (
 $('courses').addEventListener('input', () => { $('cn').textContent = $('courses').value; applyBlockStyle(); });
 $('expl').addEventListener('input', applyBlockStyle);
 $('byLen').addEventListener('change', applyBlockStyle);
-$('curtain').addEventListener('change', applyBlockStyle);
-$('fuel').addEventListener('change', () => fuelGroup.visible = $('fuel').checked);
 $('mach').addEventListener('change', applyBlockStyle);
 
 function rebuild() {
-  buildBlocks(); buildMachinery(); buildCurtain(); placeCurtain(); buildFuel();
+  buildBlocks(); buildMachinery();
   applyBlockStyle(); bom();
   sun.target.position.set((L + 4) / 2, 0, 6); sun.position.set((L + 4) / 2 - 30, 45, -22);
 }
