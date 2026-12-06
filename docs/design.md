@@ -65,7 +65,7 @@ Layout per 4 ft module (Dan, 2026-12-06):
 - **Mounting (revised):** the blower hangs on a steel bracket bolted to the outside face of the blower-side wall, axis along the wall, centred on its module. The bottom of the blower outlet is level with the top plane of the blocks.
 - **Discharge:** the housing is rotated (45° steps allowed) to top horizontal discharge, so air leaves the top of the housing moving horizontally across the firebox.
 - **Duct:** bolts straight to the blower outlet at the outer wall face and lies flat on the wall cap, running the full 2 ft wall thickness. In plan it is a triangle, 4 in wide at the mouth widening to 48 in at the inner edge. In elevation it tapers from 5 in tall at the mouth to 2 in at the face, with a flat floor on the cap. The 4 × 5 in mouth matches the blower outlet.
-- **Nozzle slots:** stadium-shaped (flat top and bottom, semicircular ends), 1 in overall length × ½ in tall, ½ in apart (1½ in pitch). That gives 32 slots per 48 in face, centred on the 2 in face height. Each slot is 0.446 in², so 14.3 in² (0.099 ft²) open per blower.
+- **Nozzle slots:** stadium-shaped (flat top and bottom, semicircular ends), 1 in overall length × ½ in tall, ½ in apart (1½ in pitch). Each slot is 0.446 in². The shop drawings use 31 slots per duct (13.8 in² open per blower) so neighbouring ducts fit on 48 in centres. The operating-point table below was computed for 32 slots (14.3 in²); with 31, pressure is slightly higher and flow slightly lower.
 
 Geometry as modelled (housing size approximate):
 
@@ -82,6 +82,10 @@ Estimated operating point per blower (fan curve intersected with slot orifice fl
 | 1.00 | 4.7 in | 862 CFM | 44 m/s | 216 CFM/ft |
 
 This is within the published curve (up to 8 in SP), and well above its low-pressure end, so the motor-overload warning shouldn't apply. Duct and mouth losses are ignored.
+
+## Shop drawings
+
+Rev A quote package (2026-12-06) is in `drawings/`: a 4-sheet PDF plus DXF flat patterns. The duct is 11 ga HR steel (Dan's choice). The inside face width is 47.50 in so neighbouring ducts fit on 48 in centres, which gives 31 slots per duct (13.8 in² open) rather than 32. The bracket is 3/8 A36 plate bolted to the outer face of the top course with 1/2 in wedge anchors. See `drawings/README.md`.
 
 ## Assumptions
 
