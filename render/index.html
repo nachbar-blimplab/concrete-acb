@@ -57,7 +57,7 @@ a{color:inherit}
 
     <h2>View</h2>
     <div class="row">
-      <button data-v="iso">3/4 view</button><button data-v="blower">Blower side</button><button data-v="end">End</button><button data-v="top">Top</button>
+      <button data-v="iso">3/4 view</button><button data-v="blower">Blower side</button><button data-v="end">End</button><button data-v="top">Top</button><button data-v="nozzle">Blower close-up</button>
     </div>
     <label for="courses">Courses shown: <b id="cn">4</b> of 4</label>
     <input type="range" id="courses" min="1" max="4" value="4">
@@ -85,9 +85,10 @@ a{color:inherit}
     <p id="air"></p>
     <ul>
       <li>Canarm PW-12M direct-drive pressure blower: 3 hp, 3,600 rpm, 182T frame, 12½ in wheel, three-phase.</li>
-      <li>Rated about 1,117 CFM at 1 in, 1,004 CFM at 3 in and 765 CFM at 6 in static pressure.</li>
-      <li>Each blower sits on a stand outside the blower-side wall, outlet rotated to discharge straight up, and feeds one 4 ft manifold on the wall cap through a riser.</li>
-      <li>Each manifold has a nozzle slot on its inside face, aimed across the opening and slightly down at the far wall.</li>
+      <li>Each blower sits on a pedestal on the top course of the blower-side wall, axis along the wall, with the outlet rotated to top horizontal discharge so air leaves the top of the housing moving across the firebox.</li>
+      <li>The outlet bolts straight to a tapered duct: a triangle in plan from 4 in wide at the mouth to 48 in at the inner edge of the wall, and 5 in tall at the mouth down to 2 in at the face, with a flat floor.</li>
+      <li>Nozzle face: 32 slots per 4 ft duct, each 1 in long × ½ in tall with flat top and bottom and semicircular ends, ½ in apart (1½ in pitch). That's 14.3 in² of open area per blower.</li>
+      <li>Estimated operating point per blower: about 650 to 860 CFM at 4.7 to 7.1 in static pressure, with jet velocity around 45 to 55 m/s (slot discharge coefficient 0.62 to 1.0). That's 160 to 215 CFM per foot of curtain.</li>
     </ul>
 
     <h2>Assumptions and open questions</h2>
@@ -95,7 +96,7 @@ a{color:inherit}
     <ul>
       <li>Outside footprint 12 ft × (length + 4 ft).</li>
       <li>No floor: the blocks sit directly on the dirt.</li>
-      <li>Housing, motor and riser sizes are approximate. The PW-series sheet gives a dimension table but doesn't label it, so I modelled a 17 in scroll housing and a 6 in round riser.</li>
+      <li>Housing and motor sizes are approximate (17 in scroll, 9 × 14 in motor). The 4 × 5 in mouth is from your note.</li><li>With the housing on the wall, the duct is only about 12 in long (mouth to inner edge), and the housing overhangs the outer face by about 5½ in. The slots sit about 13 in above the wall cap.</li>
     </ul>
     <p class="small" style="margin-top:14px">Sources: <a href="https://cdn.shopify.com/s/files/1/0972/5538/files/PW_Series_lit.pdf">Canarm PW Series literature</a>, <a href="https://assets.northerntool.com/products/706/documents/manuals/7064091.pdf">Northern Tool spec sheet</a>.</p>
   </aside>
@@ -156,7 +157,7 @@ const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 600);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.495;
-controls.minDistance = 6; controls.maxDistance = 140;
+controls.minDistance = 1.5; controls.maxDistance = 140;
 
 scene.add(new THREE.HemisphereLight(0xdfeaf5, 0x6b5238, 0.75));
 const sun = new THREE.DirectionalLight(0xfff1dc, 1.0);
@@ -244,60 +245,76 @@ const motorPaint = new THREE.MeshStandardMaterial({ color: 0x3b3f44, metalness: 
 const darkMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 1 });
 const sh = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return o; };
 
+// Geometry (ft). Blower sits on the top course of the blower-side wall, axis along x,
+// outlet rotated to top horizontal discharge pointing across the firebox (+z).
+const IN = 1 / 12;
+const R = 17 / 24;                 // ~17 in scroll housing (approx.)
+const ZC = 0.25, YC = 8 + R + 0.1;  // housing centre: overhangs outer wall face ~5.5 in
+const ZM = ZC + R + 0.05;           // outlet mouth plane
+const YB = YC + R - 5 * IN;         // duct floor = bottom of 4 x 5 in mouth
+const ZF = 2;                       // slot face at inner edge of wall
+const SLOT_Y = YB + 1 * IN;         // slot centreline (face is 2 in tall)
+
 function blower() {
-  // Approximate PW-12M: 17 in scroll housing, 6 in deep; 182T motor ~9 in dia x 14 in; outlet turned to discharge up.
   const g = new THREE.Group();
-  const standH = 1.2, R = 17 / 24, D = 0.5;
-  // stand
-  const leg = new THREE.BoxGeometry(0.12, standH, 0.12);
-  for (const [x, z] of [[-.7, -.15], [.7, -.15], [-.7, -1.9], [.7, -1.9]]) { const l = new THREE.Mesh(leg, steel); l.position.set(x, standH / 2, z); g.add(l); }
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 2.0), steel); deck.position.set(0, standH, -1.02); g.add(deck);
-  // housing (axis along z)
-  const hs = new THREE.Mesh(new THREE.CylinderGeometry(R, R, D, 40), blowerPaint);
-  hs.rotation.x = Math.PI / 2; hs.position.set(0, standH + 0.05 + R, -0.45); g.add(hs);
-  // scroll lip toward outlet
-  const lip = new THREE.Mesh(new THREE.BoxGeometry(5 / 12, R, D), blowerPaint); lip.position.set(R - 5 / 24, standH + 0.05 + R * 1.5, -0.45); g.add(lip);
-  // inlet cone and guard on wall-facing side
-  const inlet = new THREE.Mesh(new THREE.CylinderGeometry(.32, .36, .12, 28), steel); inlet.rotation.x = Math.PI / 2; inlet.position.set(0, standH + .05 + R, -0.14); g.add(inlet);
-  const grill = new THREE.Mesh(new THREE.CircleGeometry(.3, 28), darkMat); grill.position.set(0, standH + .05 + R, -0.075); g.add(grill);
-  // motor
-  const mot = new THREE.Mesh(new THREE.CylinderGeometry(.375, .375, 14 / 12, 32), motorPaint); mot.rotation.x = Math.PI / 2; mot.position.set(0, standH + .05 + R, -1.28); g.add(mot);
-  for (let i = 0; i < 10; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(.03, .82, 1.0), motorPaint); f.rotation.z = i * Math.PI / 10; f.position.copy(mot.position); g.add(f); }
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .14, 32), steel); cap.rotation.x = Math.PI / 2; cap.position.set(0, standH + .05 + R, -1.9); g.add(cap);
-  const jb = new THREE.Mesh(new THREE.BoxGeometry(.3, .25, .35), motorPaint); jb.position.set(0, standH + .05 + R + .45, -1.2); g.add(jb);
-  // outlet: 5 x 4 in rectangular, then transition to 6 in round riser
-  const outY = standH + .05 + 2 * R;
-  const outlet = new THREE.Mesh(new THREE.BoxGeometry(5 / 12, .35, 4 / 12), blowerPaint); outlet.position.set(R - 5 / 24, outY + .1, -0.45); g.add(outlet);
+  const HW = 2.5 * IN; // housing half-width in x (approx.)
+  const hs = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 2 * HW, 40), blowerPaint);
+  hs.rotation.z = Math.PI / 2; hs.position.set(0, YC, ZC); g.add(hs);
+  // outlet: tangent off the top of the scroll, 4 in wide x 5 in tall, discharging +z
+  const ol = ZM - ZC;
+  const out = new THREE.Mesh(new THREE.BoxGeometry(4 * IN, 5 * IN, ol), blowerPaint);
+  out.position.set(0, YB + 2.5 * IN, ZC + ol / 2); g.add(out);
+  const fl = new THREE.Mesh(new THREE.BoxGeometry(6 * IN, 7 * IN, .03), steel); fl.position.set(0, YB + 2.5 * IN, ZM - .015); g.add(fl);
+  // inlet on +x face
+  const inlet = new THREE.Mesh(new THREE.CylinderGeometry(.3, .34, .1, 28), steel); inlet.rotation.z = Math.PI / 2; inlet.position.set(HW + .05, YC, ZC); g.add(inlet);
+  const grill = new THREE.Mesh(new THREE.CircleGeometry(.27, 28), darkMat); grill.rotation.y = Math.PI / 2; grill.position.set(HW + .101, YC, ZC); g.add(grill);
+  // motor on -x side, 182T approx 9 in dia x 14 in
+  const mx = -HW - 7 * IN;
+  const mot = new THREE.Mesh(new THREE.CylinderGeometry(.375, .375, 14 * IN, 32), motorPaint); mot.rotation.z = Math.PI / 2; mot.position.set(mx, YC, ZC); g.add(mot);
+  for (let i = 0; i < 10; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(1.0, .82, .03), motorPaint); f.rotation.x = i * Math.PI / 10; f.position.copy(mot.position); g.add(f); }
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .14, 32), steel); cap.rotation.z = Math.PI / 2; cap.position.set(mx - 7 * IN - .07, YC, ZC); g.add(cap);
+  const jb = new THREE.Mesh(new THREE.BoxGeometry(.35, .25, .3), motorPaint); jb.position.set(mx, YC + .45, ZC); g.add(jb);
+  // pedestal base bolted to the top course
+  const ped = new THREE.Mesh(new THREE.BoxGeometry(1.1, YC - .375 - 8, .7), steel); ped.position.set(mx, 8 + (YC - .375 - 8) / 2, ZC + .1); g.add(ped);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(1.4, .04, 1.0), steel); plate.position.set(mx, 8.02, ZC + .3); g.add(plate);
   return sh(g);
 }
+
+function triDuct() {
+  // plan: triangle 4 in wide at mouth -> 48 in at face; elevation: 5 in tall -> 2 in, flat floor
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const atFace = pos.getZ(i) > 0, top = pos.getY(i) > 0;
+    const hw = atFace ? 24 * IN : 2 * IN, h = atFace ? 2 * IN : 5 * IN;
+    pos.setXYZ(i, Math.sign(pos.getX(i)) * hw, top ? YB + h : YB, atFace ? ZF : ZM);
+  }
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, steel);
+}
+
+const slotGeo = (() => {
+  const w = 1 * IN, r = .25 * IN, sh = new THREE.Shape();
+  sh.moveTo(-w / 2 + r, -r); sh.lineTo(w / 2 - r, -r); sh.absarc(w / 2 - r, 0, r, -Math.PI / 2, Math.PI / 2, false);
+  sh.lineTo(-w / 2 + r, r); sh.absarc(-w / 2 + r, 0, r, Math.PI / 2, Math.PI * 1.5, false);
+  return new THREE.ShapeGeometry(sh, 8);
+})();
 
 function buildMachinery() {
   if (machGroup) world.remove(machGroup);
   machGroup = new THREE.Group();
-  const DH = 10 / 12, DW = 10 / 12;
-  const riserMat = new THREE.MeshStandardMaterial({ color: 0xa7adb2, metalness: .7, roughness: .35 });
   for (let i = 0; i < L / 4; i++) {
     const xc = 2 + 4 * i + 2;
-    // manifold duct on wall cap, toward inside edge
-    const duct = new THREE.Mesh(new THREE.BoxGeometry(4 - 0.08, DH, DW), steel);
-    duct.position.set(xc, 8 + DH / 2, 2 - DW / 2 - .05); machGroup.add(duct);
-    const cap1 = new THREE.Mesh(new THREE.BoxGeometry(.06, DH + .06, DW + .06), riserMat); cap1.position.set(xc - 2 + .04, 8 + DH / 2, duct.position.z);
-    const cap2 = cap1.clone(); cap2.position.x = xc + 2 - .04; machGroup.add(cap1, cap2);
-    // nozzle slot on inside face, angled lip
-    const slot = new THREE.Mesh(new THREE.BoxGeometry(3.7, .09, .02), darkMat); slot.position.set(xc, 8 + DH * .7, 2 - .04); machGroup.add(slot);
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(3.8, .04, .28), steel); lip.position.set(xc, 8 + DH * .7 + .1, 2 + .07); lip.rotation.x = -.25; machGroup.add(lip);
-    // hold-down brackets
-    for (const dx of [-1.5, 1.5]) { const br = new THREE.Mesh(new THREE.BoxGeometry(.15, .1, 1.5), riserMat); br.position.set(xc + dx, 8.05, 1.0); machGroup.add(br); }
-    // blower outside blower-side wall (z<0)
-    const b = blower(); b.position.set(xc - 17 / 24 + 5 / 24, 0, -0.25);
-    // riser: from outlet up the outside face, over the cap, into duct back
-    const ox = xc, oz = -0.7, top = 8 + DH * .5, r = .25;
-    const v = new THREE.Mesh(new THREE.CylinderGeometry(r, r, top - 2.9, 24), riserMat); v.position.set(ox, 2.9 + (top - 2.9) / 2, oz);
-    const el = new THREE.Mesh(new THREE.SphereGeometry(r * 1.02, 20, 14), riserMat); el.position.set(ox, top, oz);
-    const hz = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 2 - DW + .2 - oz, 24), riserMat); hz.rotation.x = Math.PI / 2; hz.position.set(ox, top, (oz + 2 - DW) / 2);
-    const trans = new THREE.Mesh(new THREE.CylinderGeometry(r, .28, .5, 4, 1, false, Math.PI / 4), riserMat); trans.position.set(ox, 2.65, oz);
-    const clamp = new THREE.Mesh(new THREE.TorusGeometry(r + .02, .03, 8, 24), steel); clamp.rotation.x = Math.PI / 2; clamp.position.set(ox, 5.5, oz);
-    machGroup.add(b, v, el, hz, trans, clamp);
+    const b = blower(); b.position.x = xc; machGroup.add(b);
+    const d = triDuct(); d.position.x = xc; machGroup.add(d);
+    // 32 slots: 1 in x 0.5 in stadiums on 1.5 in pitch across the 48 in face
+    for (let k = 0; k < 32; k++) {
+      const m = new THREE.Mesh(slotGeo, darkMat);
+      m.position.set(xc - 24 * IN + .75 * IN + 1.5 * IN * k, SLOT_Y, ZF + .003); machGroup.add(m);
+    }
+    // duct supports from wall cap
+    for (const dx of [-1.6, 1.6]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.1, YB - 8, .1), steel); leg.position.set(xc + dx, 8 + (YB - 8) / 2, ZF - .12); machGroup.add(leg); }
+    const legC = new THREE.Mesh(new THREE.BoxGeometry(.1, YB - 8, .1), steel); legC.position.set(xc, 8 + (YB - 8) / 2, ZM + .25); machGroup.add(legC);
   }
   sh(machGroup);
   world.add(machGroup);
@@ -309,7 +326,7 @@ function buildCurtain() {
   curtainGroup = new THREE.Group();
   const shape = new THREE.Shape();
   // side profile (z, y): from nozzle at z=2,y=8.6 sweeping to far wall z=10, y≈7.6, rolling down
-  shape.moveTo(2, 8.55); shape.quadraticCurveTo(6, 8.9, 10, 7.7); shape.lineTo(10, 7.0); shape.quadraticCurveTo(6, 8.15, 2, 8.45);
+  shape.moveTo(2, SLOT_Y + .03); shape.quadraticCurveTo(6, SLOT_Y + .25, 10, SLOT_Y - .9); shape.lineTo(10, SLOT_Y - 1.7); shape.quadraticCurveTo(6, SLOT_Y - .5, 2, SLOT_Y - .03);
   const geo = new THREE.ExtrudeGeometry(shape, { depth: L - .2, bevelEnabled: false });
   geo.rotateY(-Math.PI / 2); // extrude along -x; profile z -> ... reposition below
   const mat = new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false });
@@ -320,7 +337,7 @@ function buildCurtain() {
   // arrows
   const amat = new THREE.MeshBasicMaterial({ color: 0x4aa3e0 });
   for (let x = 3; x < L + 2; x += 2) {
-    const a = new THREE.ArrowHelper(new THREE.Vector3(0, -.08, 1).normalize(), new THREE.Vector3(x, 8.85, 2.4), 4.2, 0x2a86c8, .5, .3);
+    const a = new THREE.ArrowHelper(new THREE.Vector3(0, -.08, 1).normalize(), new THREE.Vector3(x, SLOT_Y + .05, 2.3), 4.2, 0x2a86c8, .5, .3);
     curtainGroup.add(a);
   }
   world.add(curtainGroup);
@@ -362,7 +379,7 @@ function bom() {
   });
   $('bom').innerHTML = rows.join('') + `<tr><td><b>Total</b></td><td class="n"><b>${totN}</b></td><td></td><td class="n"><b>${(tot / 2000).toFixed(1)} t</b></td></tr>`;
   const nb = L / 4;
-  $('air').textContent = `${nb} blowers for ${L} ft of inside length. Outside footprint ${L + 4} × 12 ft; wall top at 8 ft, manifolds to about 8 ft 10 in. Combined airflow about ${(nb * 1004).toLocaleString()} CFM at 3 in static pressure (about 250 CFM per foot of curtain).`;
+  $('air').textContent = `${nb} blowers for ${L} ft of inside length. Outside footprint ${L + 4} × 12 ft. The wall top is at 8 ft and the blowers reach about 9 ft 6 in. Combined airflow is about ${(nb * 650).toLocaleString()} to ${(nb * 860).toLocaleString()} CFM.`;
 }
 
 $('lens').innerHTML = LENS.map(v => `<button data-l="${v}" aria-pressed="${v === L}">${v} ft${v === 8 ? ' (cube)' : ''}</button>`).join('');
@@ -372,8 +389,8 @@ let curView = 'iso';
 function setView(v) {
   curView = v;
   const cx = (L + 4) / 2, s = Math.max(L + 4, 12);
-  const t = new THREE.Vector3(cx, 3.5, 6);
-  const p = { iso: [cx - s * 1.25, s * .95, -s * 1.15], blower: [cx, 5, -s * 1.9], end: [-s * 1.8, 6, 6], top: [cx, s * 2.4, 6.01] }[v];
+  const t = v === 'nozzle' ? new THREE.Vector3(4, 9, 1) : new THREE.Vector3(cx, 3.5, 6);
+  const p = { iso: [cx - s * 1.25, s * .95, -s * 1.15], blower: [cx, 5, -s * 1.9], end: [-s * 1.8, 6, 6], top: [cx, s * 2.4, 6.01], nozzle: [5.6, 10.6, 5.2] }[v];
   camera.position.set(...p); controls.target.copy(t); controls.update();
   document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
 }
