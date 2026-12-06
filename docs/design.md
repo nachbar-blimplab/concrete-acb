@@ -1,6 +1,6 @@
-# Concrete-block air curtain burner: design v0.2
+# Concrete-block air curtain burner: design v0.3
 
-Status: v0.2, 2026-12-06 (pinwheel corners). Render: `render/index.html` (published as a private Claude artifact).
+Status: v0.3, 2026-12-06 (pinwheel corners; wall-top blowers with tapered slot ducts). Render: `render/index.html` (published as a private Claude artifact).
 
 ## Goal
 
@@ -57,16 +57,31 @@ Canarm PW-12M direct-drive pressure blower (from the Canarm PW Series literature
 - 3 hp, 3,600 rpm, 182T frame, 12½ × 3 in radial wheel, three-phase (208/230/460 V for the M suffix, inferred from the table layout).
 - Airflow: 1,171 CFM at ¼ in, 1,117 at 1 in, 1,004 at 3 in, 911 at 4 in, 765 at 6 in, 549 at 8 in static pressure.
 - Must not run below the sheet's minimum static pressure (motor overload); the duct and nozzle must provide back-pressure.
-- Ships with bottom horizontal discharge, rotatable in 45° steps; turned to discharge up here.
-- The literature's dimension table (A through X; A = 17 in) is not labelled, so the model uses approximate sizes: 17 in scroll housing, about 9 in × 14 in motor, 5 × 4 in outlet transitioning to a 6 in round riser.
+- Ships with bottom horizontal discharge, rotatable in 45° steps.
+- The literature's dimension table (A through X; A = 17 in) is not labelled, so the model uses approximate sizes: 17 in scroll housing and about 9 × 14 in motor. Outlet 4 in wide × 5 in tall, per Dan.
 
-Layout per 4 ft module:
+Layout per 4 ft module (Dan, 2026-12-06):
 
-- Blower on a steel stand on grade outside the blower-side wall, centred on its module.
-- Riser runs up the outside face of the wall, over the cap and into the back of the manifold.
-- Manifold: 4 ft long, about 10 × 10 in, on the inner edge of the blower-side wall cap, with a slot nozzle on its inside face aimed across the opening and slightly down at the far wall.
+- **Mounting:** the blower sits on a pedestal on the top course of the blower-side wall, axis along the wall, centred on its module. The pedestal is under the motor; the housing is overhung, as usual for this type.
+- **Discharge:** the housing is rotated (45° steps allowed) to top horizontal discharge, so air leaves the top of the housing moving horizontally across the firebox.
+- **Duct:** bolts straight to the blower outlet. In plan it is a triangle, 4 in wide at the mouth widening to 48 in at the inner edge of the wall. In elevation it tapers from 5 in tall at the mouth to 2 in at the face, with a flat floor. The 4 × 5 in mouth matches the blower outlet.
+- **Nozzle slots:** stadium-shaped (flat top and bottom, semicircular ends), 1 in overall length × ½ in tall, ½ in apart (1½ in pitch). That gives 32 slots per 48 in face, centred on the 2 in face height. Each slot is 0.446 in², so 14.3 in² (0.099 ft²) open per blower.
 
-For the 8 ft build: 2 blowers, about 2,000 CFM at 3 in SP, about 250 CFM per foot of curtain.
+Geometry as modelled (housing size approximate):
+
+- Housing centre about 10 in above the wall cap and 3 in in from the outer face. A 17 in housing overhangs the outer face by about 5½ in.
+- Mouth plane about 12 in in from the outer face, so the duct is only about 12 in long (mouth to slot face). That's a very wide-angle taper (4 in to 48 in over 12 in). It works as a plenum, but air distribution along the slots should be checked. A longer duct means overhanging the firebox or moving the blower outboard on a bracket.
+- The duct floor is about 13 in above the wall cap, on legs. The slot centreline is about 9 ft 2 in above grade.
+
+Estimated operating point per blower (fan curve intersected with slot orifice flow, Q = Cd·A·4005·√SP):
+
+| Slot Cd | Static pressure | Airflow | Jet velocity | Per ft of curtain |
+|---|---|---|---|---|
+| 0.62 | 7.1 in | 657 CFM | 54 m/s | 164 CFM/ft |
+| 0.80 | 5.9 in | 772 CFM | 49 m/s | 193 CFM/ft |
+| 1.00 | 4.7 in | 862 CFM | 44 m/s | 216 CFM/ft |
+
+This is within the published curve (up to 8 in SP), and well above its low-pressure end, so the motor-overload warning shouldn't apply. Duct and mouth losses are ignored.
 
 ## Assumptions
 
@@ -76,8 +91,8 @@ For the 8 ft build: 2 blowers, about 2,000 CFM at 3 in SP, about 250 CFM per foo
 
 ## Not yet designed
 
-- Nozzle slot width and angle (sizing it against the blower curve to keep it above the minimum static pressure).
-- Manifold hold-downs and thermal protection for the manifold, riser and blower.
+- Slot aim (angle down across the opening) and air distribution along the slots in the short, wide duct.
+- Duct supports, blower pedestal anchoring to the block, and heat protection for the blower and motor sitting on the wall.
 - Lifting inserts in the blocks, foundation or pad, ash removal, and electrical supply (3 hp three-phase × number of blowers).
 
 ## Sources
