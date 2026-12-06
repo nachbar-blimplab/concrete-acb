@@ -62,16 +62,16 @@ Canarm PW-12M direct-drive pressure blower (from the Canarm PW Series literature
 
 Layout per 4 ft module (Dan, 2026-12-06):
 
-- **Mounting:** the blower sits on a pedestal on the top course of the blower-side wall, axis along the wall, centred on its module. The pedestal is under the motor; the housing is overhung, as usual for this type.
+- **Mounting (revised):** the blower hangs on a steel bracket bolted to the outside face of the blower-side wall, axis along the wall, centred on its module. The bottom of the blower outlet is level with the top plane of the blocks.
 - **Discharge:** the housing is rotated (45° steps allowed) to top horizontal discharge, so air leaves the top of the housing moving horizontally across the firebox.
-- **Duct:** bolts straight to the blower outlet. In plan it is a triangle, 4 in wide at the mouth widening to 48 in at the inner edge of the wall. In elevation it tapers from 5 in tall at the mouth to 2 in at the face, with a flat floor. The 4 × 5 in mouth matches the blower outlet.
+- **Duct:** bolts straight to the blower outlet at the outer wall face and lies flat on the wall cap, running the full 2 ft wall thickness. In plan it is a triangle, 4 in wide at the mouth widening to 48 in at the inner edge. In elevation it tapers from 5 in tall at the mouth to 2 in at the face, with a flat floor on the cap. The 4 × 5 in mouth matches the blower outlet.
 - **Nozzle slots:** stadium-shaped (flat top and bottom, semicircular ends), 1 in overall length × ½ in tall, ½ in apart (1½ in pitch). That gives 32 slots per 48 in face, centred on the 2 in face height. Each slot is 0.446 in², so 14.3 in² (0.099 ft²) open per blower.
 
 Geometry as modelled (housing size approximate):
 
-- Housing centre about 10 in above the wall cap and 3 in in from the outer face. A 17 in housing overhangs the outer face by about 5½ in.
-- Mouth plane about 12 in in from the outer face, so the duct is only about 12 in long (mouth to slot face). That's a very wide-angle taper (4 in to 48 in over 12 in). It works as a plenum, but air distribution along the slots should be checked. A longer duct means overhanging the firebox or moving the blower outboard on a bracket.
-- The duct floor is about 13 in above the wall cap, on legs. The slot centreline is about 9 ft 2 in above grade.
+- Housing (about 17 in) is entirely outboard of the wall; its centre is about 8 in below the wall top.
+- Duct length is 24 in, mouth to slot face.
+- The slot centreline is 1 in above the wall cap, at 8 ft 1 in above grade.
 
 Estimated operating point per blower (fan curve intersected with slot orifice flow, Q = Cd·A·4005·√SP):
 
@@ -91,8 +91,8 @@ This is within the published curve (up to 8 in SP), and well above its low-press
 
 ## Not yet designed
 
-- Slot aim (angle down across the opening) and air distribution along the slots in the short, wide duct.
-- Duct supports, blower pedestal anchoring to the block, and heat protection for the blower and motor sitting on the wall.
+- Slot aim (angle down across the opening) and air distribution along the slots.
+- Wall bracket design and anchoring into the block, duct hold-downs on the cap, and heat protection for the duct and blower.
 - Lifting inserts in the blocks, foundation or pad, ash removal, and electrical supply (3 hp three-phase × number of blowers).
 
 ## Sources
