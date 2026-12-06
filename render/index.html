@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concrete block ACB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain engineering sheet, a field drawing you could hand to a crane operator
+   IDEA: a precast-yard block schedule pinned beside a model on site
+   PICTURE: the full 3D burner on a dirt field, filling the screen
+   COLOUR and TYPE: concrete grey, dirt brown, safety orange accent; Archivo
+   LAYOUT: model fills viewport; a docked sheet on the right (bottom on phones) */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#16140f);--ink:light-dark(#1d1b17,#ece8df);--mute:light-dark(#615b50,#a59e90);--rule:light-dark(#d6d1c6,#3a362e);--acc:#f06a1d;--panel:light-dark(rgba(250,248,243,.94),rgba(24,22,18,.94))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow:hidden}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:100vh}
+#view{position:relative;background:#a9c3d6}
+#view canvas{display:block;width:100%;height:100%}
+#hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:#1d1b17;background:rgba(255,255,255,.7);padding:3px 8px;border-radius:4px}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:#1d1b17}
+aside{background:var(--panel);border-left:1px solid var(--rule);overflow-y:auto;padding:20px 20px 32px}
+h1{font-size:26px;line-height:1.1;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h2{font-size:15px;margin:22px 0 8px;font-weight:800}
+p{margin:0 0 8px}
+.sub{color:var(--mute);margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border:1px solid var(--rule);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label.ck{display:flex;align-items:center;gap:8px;min-height:34px;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:5px 4px;border-bottom:1px solid var(--rule);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.q{border-left:3px solid var(--acc);padding:6px 10px;margin:8px 0;background:light-dark(#fff3ea,#2a1d14)}
+ul{margin:0;padding-left:18px}li{margin-bottom:4px}
+.small{font-size:13px;color:var(--mute)}
+a{color:inherit}
+@media(max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:58vh auto;height:auto}body{overflow:auto}#view{height:58vh}aside{border-left:0;border-top:1px solid var(--rule)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view"><div id="load">Loading 3D model…</div><div id="hint">Drag to orbit · scroll or pinch to zoom · right-drag to pan</div></div>
+  <aside>
+    <h1>Concrete-block air curtain burner</h1>
+    <p class="sub">Firebox 8 ft wide × 8 ft tall inside, built from 2 × 2 ft precast blocks in 4 ft modules. One Canarm PW-12M blower per 4 ft of length.</p>
+
+    <h2>Inside length</h2>
+    <div class="row" id="lens"></div>
+
+    <h2>View</h2>
+    <div class="row">
+      <button data-v="iso">3/4 view</button><button data-v="blower">Blower side</button><button data-v="end">End</button><button data-v="top">Top</button>
+    </div>
+    <label for="courses">Courses shown: <b id="cn">4</b> of 4</label>
+    <input type="range" id="courses" min="1" max="4" value="4">
+    <label for="expl">Lift courses apart</label>
+    <input type="range" id="expl" min="0" max="100" value="0">
+    <label class="ck"><input type="checkbox" id="byLen" checked> Colour blocks by length</label>
+    <label class="ck"><input type="checkbox" id="curtain" checked> Show air curtain</label>
+    <label class="ck"><input type="checkbox" id="fuel" checked> Show fuel load</label>
+    <label class="ck"><input type="checkbox" id="mach" checked> Show blowers and ducts</label>
+
+    <h2>Block schedule</h2>
+    <table><thead><tr><th>Block</th><th class="n">Qty</th><th class="n">Each</th><th class="n">Total</th></tr></thead><tbody id="bom"></tbody></table>
+    <p class="small">Weights assume 150 lb/ft³ unreinforced concrete.</p>
+
+    <h2>Course pattern</h2>
+    <p>Odd and even courses swap, so no vertical joint lines up with the joint in the course above or below.</p>
+    <ul>
+      <li><b>Odd courses (1, 3):</b> each long wall starts with a 6 ft block that laps over the near end wall, then 4 ft blocks. The near end wall is one 8 ft block between the long walls. The far end wall runs the full 12 ft (8 + 4) and laps both long walls.</li>
+      <li><b>Even courses (2, 4):</b> mirror image. The near end wall runs full width (4 + 8); each long wall starts 2 ft in with a 6 ft block, then 4 ft blocks out to the far corner; the far end wall is one 8 ft block between.</li>
+    </ul>
+    <p>Long-wall joints fall at 2 ft past a 4 ft mark on odd courses and on the 4 ft marks on even courses, so adding a 4 ft module adds one 4 ft block per long wall per course and keeps the stagger.</p>
+
+    <h2>Blowers and ducts</h2>
+    <p id="air"></p>
+    <ul>
+      <li>Canarm PW-12M direct-drive pressure blower: 3 hp, 3,600 rpm, 182T frame, 12½ in wheel, three-phase.</li>
+      <li>Rated about 1,117 CFM at 1 in, 1,004 CFM at 3 in and 765 CFM at 6 in static pressure.</li>
+      <li>Each blower sits on a stand outside the blower-side wall, outlet rotated to discharge straight up, and feeds one 4 ft manifold on the wall cap through a riser.</li>
+      <li>Each manifold has a nozzle slot on its inside face, aimed across the opening and slightly down at the far wall.</li>
+    </ul>
+
+    <h2>Assumptions and open questions</h2>
+    <div class="q"><b>6 ft block.</b> You listed 4 ft and 8 ft blocks but said each course has one 6 ft block for corner filling. I read that as a third block size, 2 × 2 × 6 ft (4 ft plus the 2 ft end-wall thickness), used once per long wall per course. If you meant to use only 4 ft and 8 ft blocks, the corners can lap with an 8 + 4 / 8 pattern instead. Which do you want?</div>
+    <ul>
+      <li>Four walls (two end walls), giving an outside footprint of 12 ft × (length + 4 ft).</li>
+      <li>No floor: the blocks sit directly on the dirt.</li>
+      <li>Housing, motor and riser sizes are approximate. The PW-series sheet gives a dimension table but doesn't label it, so I modelled a 17 in scroll housing and a 6 in round riser.</li>
+    </ul>
+    <p class="small" style="margin-top:14px">Sources: <a href="https://cdn.shopify.com/s/files/1/0972/5538/files/PW_Series_lit.pdf">Canarm PW Series literature</a>, <a href="https://assets.northerntool.com/products/706/documents/manuals/7064091.pdf">Northern Tool spec sheet</a>.</p>
+  </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const view = $('view');
+const LENS = [8, 12, 16, 20, 24];
+let L = 8;
+
+// ---------- layout (units: feet; x along length, z across, y up) ----------
+// Outside footprint: x 0..L+4, z 0..12. Long walls z 0..2 (blower side) and z 10..12.
+function layout(L) {
+  const blocks = [];
+  const add = (r, x0, x1, z0, z1) => blocks.push({ r, x0, x1, z0, z1, len: Math.max(x1 - x0, z1 - z0) });
+  for (let r = 0; r < 4; r++) {
+    const odd = r % 2 === 0; // course 1 and 3
+    for (const [z0, z1] of [[0, 2], [10, 12]]) {
+      if (odd) { add(r, 0, 6, z0, z1); for (let x = 6; x < L + 2; x += 4) add(r, x, x + 4, z0, z1); }
+      else { add(r, 2, 8, z0, z1); for (let x = 8; x < L + 4; x += 4) add(r, x, x + 4, z0, z1); }
+    }
+    const xe = L + 2;
+    if (odd) { add(r, 0, 2, 2, 10); add(r, xe, xe + 2, 0, 8); add(r, xe, xe + 2, 8, 12); }
+    else { add(r, 0, 2, 0, 4); add(r, 0, 2, 4, 12); add(r, xe, xe + 2, 2, 10); }
+  }
+  return blocks;
+}
+
+// ---------- three.js setup ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+$('load').remove();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xb7cfe0);
+scene.fog = new THREE.Fog(0xb7cfe0, 90, 260);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 600);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 6; controls.maxDistance = 140;
+
+scene.add(new THREE.HemisphereLight(0xdfeaf5, 0x6b5238, 0.75));
+const sun = new THREE.DirectionalLight(0xfff1dc, 1.0);
+sun.position.set(-30, 45, -22);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 });
+sun.shadow.bias = -0.0005;
+scene.add(sun, sun.target);
+
+// dirt texture
+function dirtTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#7a5a3c'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 26000; i++) {
+    const v = Math.random();
+    g.fillStyle = v < .5 ? `rgba(60,40,24,${Math.random() * .35})` : v < .85 ? `rgba(150,118,84,${Math.random() * .3})` : `rgba(200,180,150,${Math.random() * .35})`;
+    const s = Math.random() * 3 + .5; g.fillRect(Math.random() * 512, Math.random() * 512, s, s);
+  }
+  for (let i = 0; i < 40; i++) { // pebbles
+    g.fillStyle = `rgba(${170 + Math.random() * 40},${160 + Math.random() * 30},${140 + Math.random() * 30},.8)`;
+    g.beginPath(); g.ellipse(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 3, 1.5 + Math.random() * 2, Math.random() * 3, 0, 7); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 60); t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshLambertMaterial({ map: dirtTexture() }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+// concrete texture
+function concreteTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#bdbab3'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '80,78,72' : '230,228,222'},${Math.random() * .18})`; const s = Math.random() * 2 + .4; g.fillRect(Math.random() * 256, Math.random() * 256, s, s); }
+  for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(70,68,64,.35)'; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, Math.random() * 1.6 + .4, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
+}
+const concTex = concreteTexture();
+const LEN_COL = { 4: 0xc4c1ba, 6: 0xd9b98a, 8: 0x9fb0bf };
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x3a3833, transparent: true, opacity: .55 });
+
+const world = new THREE.Group(); scene.add(world);
+let blockGroup, machGroup, curtainGroup, fuelGroup, blockMeshes = [];
+
+function buildBlocks() {
+  if (blockGroup) world.remove(blockGroup);
+  blockGroup = new THREE.Group(); blockMeshes = [];
+  const gap = 0.03;
+  for (const b of layout(L)) {
+    const w = b.x1 - b.x0 - gap, d = b.z1 - b.z0 - gap, h = 2 - gap;
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const tex = concTex.clone(); tex.needsUpdate = true; tex.repeat.set(Math.max(w, d) / 2, 1); tex.offset.set(Math.random(), Math.random());
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .95, metalness: 0 });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set((b.x0 + b.x1) / 2, b.r * 2 + 1, (b.z0 + b.z1) / 2);
+    m.castShadow = m.receiveShadow = true;
+    m.userData = b;
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
+    blockGroup.add(m); blockMeshes.push(m);
+  }
+  world.add(blockGroup);
+  applyBlockStyle();
+}
+
+function applyBlockStyle() {
+  const n = +$('courses').value, ex = +$('expl').value / 100 * 1.6, byLen = $('byLen').checked;
+  for (const m of blockMeshes) {
+    const b = m.userData;
+    m.visible = b.r < n;
+    m.position.y = b.r * (2 + ex) + 1;
+    const tint = (Math.sin(b.x0 * 12.9 + b.z0 * 78.2 + b.r * 37.7) * 0.5 + 0.5) * 0.08;
+    m.material.color.set(byLen ? LEN_COL[b.len] : 0xc8c5be).offsetHSL(0, 0, -tint);
+  }
+  const full = n === 4 && ex === 0;
+  if (machGroup) machGroup.visible = full && $('mach').checked;
+  if (curtainGroup) curtainGroup.visible = full && $('curtain').checked;
+}
+
+// ---------- blowers and ducts ----------
+const steel = new THREE.MeshStandardMaterial({ color: 0x8d949a, metalness: .6, roughness: .45 });
+const blowerPaint = new THREE.MeshStandardMaterial({ color: 0x2f4f7a, metalness: .3, roughness: .5 });
+const motorPaint = new THREE.MeshStandardMaterial({ color: 0x3b3f44, metalness: .4, roughness: .55 });
+const darkMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 1 });
+const sh = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return o; };
+
+function blower() {
+  // Approximate PW-12M: 17 in scroll housing, 6 in deep; 182T motor ~9 in dia x 14 in; outlet turned to discharge up.
+  const g = new THREE.Group();
+  const standH = 1.2, R = 17 / 24, D = 0.5;
+  // stand
+  const leg = new THREE.BoxGeometry(0.12, standH, 0.12);
+  for (const [x, z] of [[-.7, -.15], [.7, -.15], [-.7, -1.9], [.7, -1.9]]) { const l = new THREE.Mesh(leg, steel); l.position.set(x, standH / 2, z); g.add(l); }
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 2.0), steel); deck.position.set(0, standH, -1.02); g.add(deck);
+  // housing (axis along z)
+  const hs = new THREE.Mesh(new THREE.CylinderGeometry(R, R, D, 40), blowerPaint);
+  hs.rotation.x = Math.PI / 2; hs.position.set(0, standH + 0.05 + R, -0.45); g.add(hs);
+  // scroll lip toward outlet
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(5 / 12, R, D), blowerPaint); lip.position.set(R - 5 / 24, standH + 0.05 + R * 1.5, -0.45); g.add(lip);
+  // inlet cone and guard on wall-facing side
+  const inlet = new THREE.Mesh(new THREE.CylinderGeometry(.32, .36, .12, 28), steel); inlet.rotation.x = Math.PI / 2; inlet.position.set(0, standH + .05 + R, -0.14); g.add(inlet);
+  const grill = new THREE.Mesh(new THREE.CircleGeometry(.3, 28), darkMat); grill.position.set(0, standH + .05 + R, -0.075); g.add(grill);
+  // motor
+  const mot = new THREE.Mesh(new THREE.CylinderGeometry(.375, .375, 14 / 12, 32), motorPaint); mot.rotation.x = Math.PI / 2; mot.position.set(0, standH + .05 + R, -1.28); g.add(mot);
+  for (let i = 0; i < 10; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(.03, .82, 1.0), motorPaint); f.rotation.z = i * Math.PI / 10; f.position.copy(mot.position); g.add(f); }
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .14, 32), steel); cap.rotation.x = Math.PI / 2; cap.position.set(0, standH + .05 + R, -1.9); g.add(cap);
+  const jb = new THREE.Mesh(new THREE.BoxGeometry(.3, .25, .35), motorPaint); jb.position.set(0, standH + .05 + R + .45, -1.2); g.add(jb);
+  // outlet: 5 x 4 in rectangular, then transition to 6 in round riser
+  const outY = standH + .05 + 2 * R;
+  const outlet = new THREE.Mesh(new THREE.BoxGeometry(5 / 12, .35, 4 / 12), blowerPaint); outlet.position.set(R - 5 / 24, outY + .1, -0.45); g.add(outlet);
+  return sh(g);
+}
+
+function buildMachinery() {
+  if (machGroup) world.remove(machGroup);
+  machGroup = new THREE.Group();
+  const DH = 10 / 12, DW = 10 / 12;
+  const riserMat = new THREE.MeshStandardMaterial({ color: 0xa7adb2, metalness: .7, roughness: .35 });
+  for (let i = 0; i < L / 4; i++) {
+    const xc = 2 + 4 * i + 2;
+    // manifold duct on wall cap, toward inside edge
+    const duct = new THREE.Mesh(new THREE.BoxGeometry(4 - 0.08, DH, DW), steel);
+    duct.position.set(xc, 8 + DH / 2, 2 - DW / 2 - .05); machGroup.add(duct);
+    const cap1 = new THREE.Mesh(new THREE.BoxGeometry(.06, DH + .06, DW + .06), riserMat); cap1.position.set(xc - 2 + .04, 8 + DH / 2, duct.position.z);
+    const cap2 = cap1.clone(); cap2.position.x = xc + 2 - .04; machGroup.add(cap1, cap2);
+    // nozzle slot on inside face, angled lip
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(3.7, .09, .02), darkMat); slot.position.set(xc, 8 + DH * .7, 2 - .04); machGroup.add(slot);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(3.8, .04, .28), steel); lip.position.set(xc, 8 + DH * .7 + .1, 2 + .07); lip.rotation.x = -.25; machGroup.add(lip);
+    // hold-down brackets
+    for (const dx of [-1.5, 1.5]) { const br = new THREE.Mesh(new THREE.BoxGeometry(.15, .1, 1.5), riserMat); br.position.set(xc + dx, 8.05, 1.0); machGroup.add(br); }
+    // blower outside blower-side wall (z<0)
+    const b = blower(); b.position.set(xc - 17 / 24 + 5 / 24, 0, -0.25);
+    // riser: from outlet up the outside face, over the cap, into duct back
+    const ox = xc, oz = -0.7, top = 8 + DH * .5, r = .25;
+    const v = new THREE.Mesh(new THREE.CylinderGeometry(r, r, top - 2.9, 24), riserMat); v.position.set(ox, 2.9 + (top - 2.9) / 2, oz);
+    const el = new THREE.Mesh(new THREE.SphereGeometry(r * 1.02, 20, 14), riserMat); el.position.set(ox, top, oz);
+    const hz = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 2 - DW + .2 - oz, 24), riserMat); hz.rotation.x = Math.PI / 2; hz.position.set(ox, top, (oz + 2 - DW) / 2);
+    const trans = new THREE.Mesh(new THREE.CylinderGeometry(r, .28, .5, 4, 1, false, Math.PI / 4), riserMat); trans.position.set(ox, 2.65, oz);
+    const clamp = new THREE.Mesh(new THREE.TorusGeometry(r + .02, .03, 8, 24), steel); clamp.rotation.x = Math.PI / 2; clamp.position.set(ox, 5.5, oz);
+    machGroup.add(b, v, el, hz, trans, clamp);
+  }
+  sh(machGroup);
+  world.add(machGroup);
+}
+
+// ---------- air curtain ----------
+function buildCurtain() {
+  if (curtainGroup) world.remove(curtainGroup);
+  curtainGroup = new THREE.Group();
+  const shape = new THREE.Shape();
+  // side profile (z, y): from nozzle at z=2,y=8.6 sweeping to far wall z=10, y≈7.6, rolling down
+  shape.moveTo(2, 8.55); shape.quadraticCurveTo(6, 8.9, 10, 7.7); shape.lineTo(10, 7.0); shape.quadraticCurveTo(6, 8.15, 2, 8.45);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: L - .2, bevelEnabled: false });
+  geo.rotateY(-Math.PI / 2); // extrude along -x; profile z -> ... reposition below
+  const mat = new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false });
+  const m = new THREE.Mesh(geo, mat);
+  // after rotateY(-90°): shape x (our z) -> world z; extrude depth -> world x positive
+  m.position.set(2.1, 0, 0);
+  curtainGroup.add(m);
+  // arrows
+  const amat = new THREE.MeshBasicMaterial({ color: 0x4aa3e0 });
+  for (let x = 3; x < L + 2; x += 2) {
+    const a = new THREE.ArrowHelper(new THREE.Vector3(0, -.08, 1).normalize(), new THREE.Vector3(x, 8.85, 2.4), 4.2, 0x2a86c8, .5, .3);
+    curtainGroup.add(a);
+  }
+  world.add(curtainGroup);
+  curtainGroup.visible = $('curtain').checked;
+}
+// sanity: after rotateY(-PI/2), a point (sx, sy, sz) -> (-sz, sy, sx). Shape x is z-across; extrude z (0..depth) -> x = -depth..0.
+// so we fix by flipping: position x = L+2-0.1 handles it.
+function placeCurtain() { curtainGroup.children[0].position.set(L + 2 - .1, 0, 0); }
+
+// ---------- fuel ----------
+function buildFuel() {
+  if (fuelGroup) world.remove(fuelGroup);
+  fuelGroup = new THREE.Group();
+  const bark = new THREE.MeshStandardMaterial({ color: 0x4a3423, roughness: 1 });
+  const char = new THREE.MeshStandardMaterial({ color: 0x1c1612, roughness: 1, emissive: 0xff4a10, emissiveIntensity: .25 });
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const n = Math.round(L * 7);
+  for (let i = 0; i < n; i++) {
+    const len = 2.5 + rnd() * 4, r = .15 + rnd() * .3;
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.1, len, 9), rnd() < .45 ? char : bark);
+    log.position.set(2.6 + rnd() * (L - 1.2), .3 + rnd() * 2.2, 2.8 + rnd() * 6.4);
+    log.rotation.set(Math.PI / 2 + (rnd() - .5) * .6, rnd() * Math.PI, (rnd() - .5) * .5);
+    log.castShadow = true; fuelGroup.add(log);
+  }
+  const bed = new THREE.Mesh(new THREE.PlaneGeometry(L - .1, 7.9), new THREE.MeshStandardMaterial({ color: 0x2b1a10, emissive: 0xff5a14, emissiveIntensity: .55, roughness: 1 }));
+  bed.rotation.x = -Math.PI / 2; bed.position.set(2 + L / 2, .02, 6); fuelGroup.add(bed);
+  const glow = new THREE.PointLight(0xff7a2a, 1.4, 14, 2); glow.position.set(2 + L / 2, 2.5, 6); fuelGroup.add(glow);
+  world.add(fuelGroup);
+  fuelGroup.visible = $('fuel').checked;
+}
+
+// ---------- UI ----------
+function bom() {
+  const counts = {}; for (const b of layout(L)) counts[b.len] = (counts[b.len] || 0) + 1;
+  let tot = 0, totN = 0;
+  const rows = [4, 6, 8].filter(k => counts[k]).map(k => {
+    const each = 4 * k * 150, sum = each * counts[k]; tot += sum; totN += counts[k];
+    return `<tr><td><span class="sw" style="background:#${LEN_COL[k].toString(16)}"></span>2 × 2 × ${k} ft</td><td class="n">${counts[k]}</td><td class="n">${each.toLocaleString()} lb</td><td class="n">${(sum / 2000).toFixed(1)} t</td></tr>`;
+  });
+  $('bom').innerHTML = rows.join('') + `<tr><td><b>Total</b></td><td class="n"><b>${totN}</b></td><td></td><td class="n"><b>${(tot / 2000).toFixed(1)} t</b></td></tr>`;
+  const nb = L / 4;
+  $('air').textContent = `${nb} blowers for ${L} ft of inside length. Outside footprint ${L + 4} × 12 ft; wall top at 8 ft, manifolds to about 8 ft 10 in. Combined airflow about ${(nb * 1004).toLocaleString()} CFM at 3 in static pressure (about 250 CFM per foot of curtain).`;
+}
+
+$('lens').innerHTML = LENS.map(v => `<button data-l="${v}" aria-pressed="${v === L}">${v} ft${v === 8 ? ' (cube)' : ''}</button>`).join('');
+$('lens').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; L = +b.dataset.l; for (const x of $('lens').children) x.setAttribute('aria-pressed', x === b); rebuild(); setView(curView); });
+
+let curView = 'iso';
+function setView(v) {
+  curView = v;
+  const cx = (L + 4) / 2, s = Math.max(L + 4, 12);
+  const t = new THREE.Vector3(cx, 3.5, 6);
+  const p = { iso: [cx - s * 1.25, s * .95, -s * 1.15], blower: [cx, 5, -s * 1.9], end: [-s * 1.8, 6, 6], top: [cx, s * 2.4, 6.01] }[v];
+  camera.position.set(...p); controls.target.copy(t); controls.update();
+  document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+}
+document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
+$('courses').addEventListener('input', () => { $('cn').textContent = $('courses').value; applyBlockStyle(); });
+$('expl').addEventListener('input', applyBlockStyle);
+$('byLen').addEventListener('change', applyBlockStyle);
+$('curtain').addEventListener('change', applyBlockStyle);
+$('fuel').addEventListener('change', () => fuelGroup.visible = $('fuel').checked);
+$('mach').addEventListener('change', applyBlockStyle);
+
+function rebuild() {
+  buildBlocks(); buildMachinery(); buildCurtain(); placeCurtain(); buildFuel();
+  applyBlockStyle(); bom();
+  sun.target.position.set((L + 4) / 2, 0, 6); sun.position.set((L + 4) / 2 - 30, 45, -22);
+}
+
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(view);
+
+rebuild(); setView('iso'); resize();
+(function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+}
+</script>
+</body>
+</html>
