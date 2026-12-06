@@ -1,8 +1,8 @@
-# Shop drawings: slot duct and PW-12M wall bracket (rev B, 2026-12-06)
+# Shop drawings: slot duct and PW-12M wall bracket (rev C, 2026-12-06)
 
 Quote package for a steel shop.
 
-- `ACB-shop-drawings-duct-bracket-revB.pdf`: 4 sheets, ANSI B (11 × 17).
+- `ACB-shop-drawings-duct-bracket-revC.pdf`: 4 sheets, ANSI B (11 × 17).
   1. Slot duct assembly (plan, centreline section, nozzle face, slot detail, BOM, notes)
   2. Slot duct part flat patterns
   3. PW-12M wall bracket assembly (elevation, section through wall, BOM, notes)
@@ -25,7 +25,7 @@ Burner needs 2 of each for the 8 ft unit, plus 1 of each per added 4 ft.
 - FL1 inlet flange bolt pattern is nominal: match to the PW-12M outlet flange.
 - Bracket shelf height (nominal 14.00 below block top) depends on the blower's base-to-outlet height: verify with the blower in hand.
 - Blower base holes in the shelf are field drilled.
-- Blower: PW-12M shipping weight 135 lb; design weight 150 lb; bracket designed for 300 lb.
+- Blower: PW-12M shipping weight 135 lb; design weight 200 lb; bracket designed for 400 lb.
 
 Regenerate with `python3 tools/shopdwg.py` (needs reportlab and ezdxf).
 
@@ -33,3 +33,4 @@ Regenerate with `python3 tools/shopdwg.py` (needs reportlab and ezdxf).
 
 - A (2026-12-06): first issue.
 - B (2026-12-06): removed internal posts P1 (and their holes in T1); anchor clips C1 detailed as angle welded to the side plates S1, not the bottom plate; blower design weight 150 lb (shipping weight 135 lb).
+- C (2026-12-06): title block reads Nextchar; blower design weight 200 lb (bracket design load 400 lb).

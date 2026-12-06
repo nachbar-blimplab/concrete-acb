@@ -85,7 +85,7 @@ This is within the published curve (up to 8 in SP), and well above its low-press
 
 ## Shop drawings
 
-Rev B quote package (2026-12-06) is in `drawings/`: a 4-sheet PDF plus DXF flat patterns. The duct is 11 ga HR steel (Dan's choice). The inside face width is 47.50 in so neighbouring ducts fit on 48 in centres, which gives 31 slots per duct (13.8 in² open) rather than 32. The bracket is 3/8 A36 plate bolted to the outer face of the top course with 1/2 in wedge anchors. See `drawings/README.md`.
+Rev C quote package (2026-12-06) is in `drawings/`: a 4-sheet PDF plus DXF flat patterns. The duct is 11 ga HR steel (Dan's choice). The inside face width is 47.50 in so neighbouring ducts fit on 48 in centres, which gives 31 slots per duct (13.8 in² open) rather than 32. The bracket is 3/8 A36 plate bolted to the outer face of the top course with 1/2 in wedge anchors. See `drawings/README.md`.
 
 ## Assumptions
 
