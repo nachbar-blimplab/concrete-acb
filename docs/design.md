@@ -1,6 +1,6 @@
-# Concrete-block air curtain burner: design v0.1
+# Concrete-block air curtain burner: design v0.2
 
-Status: first design, 2026-12-06. Render: `render/index.html` (published as a private Claude artifact).
+Status: v0.2, 2026-12-06 (pinwheel corners). Render: `render/index.html` (published as a private Claude artifact).
 
 ## Goal
 
@@ -16,38 +16,39 @@ All blocks are 2 × 2 ft in section.
 
 | Block | Use | Weight (150 lb/ft³) |
 |---|---|---|
-| 2 × 2 × 4 ft | Long-wall modules; filler in full-width end courses | 2,400 lb |
-| 2 × 2 × 6 ft | One per long wall per course: shifts the stagger and laps a corner | 3,600 lb |
-| 2 × 2 × 8 ft | End walls | 4,800 lb |
+| 2 × 2 × 6 ft | One per wall per course | 3,600 lb |
+| 2 × 2 × 4 ft | One per end wall per course; long walls get one per course plus one per extra 4 ft module | 2,400 lb |
 
-**Open question for Dan:** the brief listed 4 ft and 8 ft blocks but also "one 6-foot block" per course. This design reads that as a third size, 2 × 2 × 6 ft (= 4 ft + the 2 ft end-wall thickness). If only 4 ft and 8 ft blocks are wanted, the corners can lap with an 8 + 4 / 8 pattern instead. (Note: 2 × 2 × 6 ft is the common "ecology block" size, which may make the 6 ft block easy to source.)
+The 8 ft cube needs no 8 ft blocks. 8 ft blocks could replace pairs of 4 ft blocks on the long walls of longer units, but that breaks the "one 4 ft column per module" rule, so they are left out for now.
 
-## Course pattern
+## Course pattern (pinwheel)
 
-Coordinates in feet: x along the length (outside 0 to L+4, inside 2 to L+2), z across (outside 0 to 12). Blower-side long wall is z 0–2, far long wall z 10–12. L = inside length.
+Confirmed by Dan 2026-12-06: every outside wall is 12 ft (for the 8 ft cube). Each course of each wall is one 4 ft block plus one 6 ft block (10 ft) and gains the last 2 ft from the perpendicular wall at one end.
 
-**Odd courses (1, 3)**
-- Long walls (both): 6 ft block at x 0–6 (laps the near corner), then 4 ft blocks to x = L+2.
-- Near end wall: one 8 ft block at z 2–10, between the long walls.
-- Far end wall: full width, 8 ft (z 0–8) + 4 ft (z 8–12), lapping both far corners.
+Coordinates in feet: x along the length (outside 0 to X = L+4, inside 2 to L+2), z across (outside 0 to 12). Blower-side long wall is z 0–2, far long wall z 10–12, near end wall x 0–2, far end wall x L+2 to L+4. L = inside length.
 
-**Even courses (2, 4)**
-- Near end wall: full width, 4 ft (z 0–4) + 8 ft (z 4–12), lapping both near corners.
-- Long walls (both): 6 ft block at x 2–8, then 4 ft blocks to x = L+4 (lapping the far corners).
-- Far end wall: one 8 ft block at z 2–10.
+| Wall | Odd courses (1, 3) | Even courses (2, 4) |
+|---|---|---|
+| Blower side (z 0–2) | x 0 to L+2 (laps near corner) | x 2 to L+4 (laps far corner) |
+| Far end (x L+2 to L+4) | z 0–10 (laps blower-side corner) | z 2–12 (laps far-side corner) |
+| Far side (z 10–12) | x 2 to L+4 (laps far corner) | x 0 to L+2 (laps near corner) |
+| Near end (x 0–2) | z 2–12 (laps far-side corner) | z 0–10 (laps blower-side corner) |
 
-Long-wall joints fall at x = 6, 10, 14 … on odd courses and x = 8, 12, 16 … on even courses, so no joint lines up with one in the course above or below. End-wall joints alternate the same way. Each added 4 ft module adds exactly one 4 ft block per long wall per course; the 6 ft and 8 ft counts stay fixed. A script check confirmed no overlaps, no gaps and no aligned joints for L = 8 to 24 ft.
+- Every wall starts with its 6 ft block at its low-coordinate end, then 4 ft blocks.
+- The walls shift 2 ft between courses, so the 6/4 joint moves 2 ft too. For example, the blower-side wall has its joint at x = 6 ft on odd courses and at x = 8 ft on even courses. No vertical joint lines up with one in the course above or below, and each corner alternates which wall runs through it.
+- Longer units: each 4 ft module adds one 4 ft block per long wall per course. End walls stay 6 + 4.
+- A script check confirmed no overlaps, no gaps and no aligned joints for L = 8 to 24 ft.
 
 ## Block schedule
 
-| Inside length | 4 ft | 6 ft | 8 ft | Total blocks | Weight |
-|---|---|---|---|---|---|
-| 8 ft (first build) | 12 | 8 | 8 | 28 | 48.0 tons |
-| 12 ft | 20 | 8 | 8 | 36 | 57.6 tons |
-| 16 ft | 28 | 8 | 8 | 44 | 67.2 tons |
-| +4 ft | +8 | — | — | +8 | +9.6 tons |
+| Inside length | 4 ft | 6 ft | Total blocks | Weight |
+|---|---|---|---|---|
+| 8 ft (first build) | 16 | 16 | 32 | 48.0 tons |
+| 12 ft | 24 | 16 | 40 | 57.6 tons |
+| 16 ft | 32 | 16 | 48 | 67.2 tons |
+| +4 ft | +8 | — | +8 | +9.6 tons |
 
-Outside footprint: 12 ft × (L + 4) ft. 8 ft build: 12 × 12 ft.
+Outside footprint: 12 ft × (L + 4) ft. The 8 ft build is 12 × 12 ft.
 
 ## Air system
 
@@ -69,7 +70,7 @@ For the 8 ft build: 2 blowers, about 2,000 CFM at 3 in SP, about 250 CFM per foo
 
 ## Assumptions
 
-- Four walls (two end walls), because the brief mentions corners.
+- Four walls (two end walls).
 - No floor; the blocks sit directly on compacted dirt.
 - No refractory lining, block reinforcement or wall ties are modelled.
 
