@@ -57,7 +57,7 @@ a{color:inherit}
 
     <h2>View</h2>
     <div class="row">
-      <button data-v="iso">3/4 view</button><button data-v="blower">Blower side</button><button data-v="end">End</button><button data-v="top">Top</button><button data-v="nozzle">Blower close-up</button>
+      <button data-v="iso">3/4 view</button><button data-v="blower">Blower side</button><button data-v="end">End</button><button data-v="top">Top</button><button data-v="nozzle">Blower close-up</button><button data-v="duct">Duct side</button>
     </div>
     <label for="courses">Courses shown: <b id="cn">4</b> of 4</label>
     <input type="range" id="courses" min="1" max="4" value="4">
@@ -65,6 +65,7 @@ a{color:inherit}
     <input type="range" id="expl" min="0" max="100" value="0">
     <label class="ck"><input type="checkbox" id="byLen" checked> Colour blocks by length</label>
     <label class="ck"><input type="checkbox" id="mach" checked> Show blowers and ducts</label>
+    <label class="ck"><input type="checkbox" id="xray"> See-through ducts (floor plate in orange)</label>
 
     <h2>Block schedule</h2>
     <table><thead><tr><th>Block</th><th class="n">Qty</th><th class="n">Each</th><th class="n">Total</th></tr></thead><tbody id="bom"></tbody></table>
@@ -237,6 +238,9 @@ function applyBlockStyle() {
 
 // ---------- blowers and ducts ----------
 const steel = new THREE.MeshStandardMaterial({ color: 0x8d949a, metalness: .6, roughness: .45 });
+const ductMat = steel.clone();                 // duct shell; goes translucent with "See-through ducts"
+const floorMat = new THREE.MeshStandardMaterial({ color: 0xe8772e, metalness: .2, roughness: .6, side: THREE.DoubleSide });
+const ductEdgeMat = new THREE.LineBasicMaterial({ color: 0x20262c });
 const blowerPaint = new THREE.MeshStandardMaterial({ color: 0x2f4f7a, metalness: .3, roughness: .5 });
 const motorPaint = new THREE.MeshStandardMaterial({ color: 0x3b3f44, metalness: .4, roughness: .55 });
 const darkMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 1 });
@@ -301,7 +305,17 @@ function triDuct() {
     pos.setXYZ(i, Math.sign(pos.getX(i)) * hw, top ? YW + h : YW, atFace ? ZF : ZM);
   }
   geo.computeVertexNormals();
-  g.add(new THREE.Mesh(geo, steel));
+  g.add(new THREE.Mesh(geo, ductMat));
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), ductEdgeMat); edges.userData.xray = true; g.add(edges);
+  // B1 floor plate (inside): 4 in wide at the raised inlet (8.30 in above cap) -> 47.5 in at the face (0.11 in above cap)
+  const fg = new THREE.BufferGeometry();
+  const yi = YB, yf = YW + .11 * IN, wi = 2 * IN, wf = 23.75 * IN;
+  fg.setAttribute('position', new THREE.Float32BufferAttribute([-wi, yi, ZM, wi, yi, ZM, wf, yf, ZF, -wi, yi, ZM, wf, yf, ZF, -wf, yf, ZF], 3));
+  fg.computeVertexNormals();
+  const floor = new THREE.Mesh(fg, floorMat); floor.userData.xray = true; g.add(floor);
+  // inside top line (underside of the 25 deg top plate) on the centreline, for reference
+  const tl = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, YB + 5 * IN, ZM), new THREE.Vector3(0, YW + 2.11 * IN, ZF)]);
+  const top = new THREE.Line(tl, ductEdgeMat); top.userData.xray = true; g.add(top);
   // A1 base angles: L2x2 along the foot of each side plate, 25.5 in long starting 2 in from the inlet end
   const wl = Math.hypot(22 * IN, 2), ang = Math.atan2(22 * IN, 2);
   for (const sx of [-1, 1]) {
@@ -360,8 +374,8 @@ let curView = 'iso';
 function setView(v) {
   curView = v;
   const cx = (L + 4) / 2, s = Math.max(L + 4, 12);
-  const t = v === 'nozzle' ? new THREE.Vector3(4, 8, 0.6) : new THREE.Vector3(cx, 3.5, 6);
-  const p = { iso: [cx - s * 1.25, s * .95, -s * 1.15], blower: [cx, 5, -s * 1.9], end: [-s * 1.8, 6, 6], top: [cx, s * 2.4, 6.01], nozzle: [6.5, 9.6, -3.2] }[v];
+  const t = v === 'nozzle' ? new THREE.Vector3(4, 8.4, 0.6) : v === 'duct' ? new THREE.Vector3(4, 8.35, 1.0) : new THREE.Vector3(cx, 3.5, 6);
+  const p = { iso: [cx - s * 1.25, s * .95, -s * 1.15], blower: [cx, 5, -s * 1.9], end: [-s * 1.8, 6, 6], top: [cx, s * 2.4, 6.01], nozzle: [6.5, 10, -3.2], duct: [-1.6, 8.75, 1.0] }[v];
   camera.position.set(...p); controls.target.copy(t); controls.update();
   document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
 }
@@ -370,9 +384,15 @@ $('courses').addEventListener('input', () => { $('cn').textContent = $('courses'
 $('expl').addEventListener('input', applyBlockStyle);
 $('byLen').addEventListener('change', applyBlockStyle);
 $('mach').addEventListener('change', applyBlockStyle);
+function applyXray() {
+  const on = $('xray').checked;
+  ductMat.transparent = on; ductMat.opacity = on ? .22 : 1; ductMat.depthWrite = !on; ductMat.needsUpdate = true;
+  if (machGroup) machGroup.traverse(o => { if (o.userData.xray) o.visible = on; });
+}
+$('xray').addEventListener('change', applyXray);
 
 function rebuild() {
-  buildBlocks(); buildMachinery();
+  buildBlocks(); buildMachinery(); applyXray();
   applyBlockStyle(); bom();
   sun.target.position.set((L + 4) / 2, 0, 6); sun.position.set((L + 4) / 2 - 30, 45, -22);
 }
