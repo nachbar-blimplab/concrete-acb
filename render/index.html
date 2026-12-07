@@ -83,9 +83,9 @@ a{color:inherit}
     <p id="air"></p>
     <ul>
       <li>Canarm PW-12M direct-drive pressure blower: 3 hp, 3,600 rpm, 182T frame, 12½ in wheel, three-phase.</li>
-      <li>Each blower hangs on a steel bracket bolted to the outside face of the blower-side wall, axis along the wall. The outlet is rotated to top horizontal discharge, with the bottom of the outlet level with the top of the blocks.</li>
-      <li>The outlet bolts straight to a tapered duct lying flat on the wall cap. It runs the full 2 ft wall thickness as a triangle in plan, from 4 in wide at the outer face to 48 in at the inner edge, and tapers from 5 in tall to 2 in.</li>
-      <li>Nozzle face: 32 slots per 4 ft duct, each 1 in long × ½ in tall with flat top and bottom and semicircular ends, ½ in apart (1½ in pitch). That's 14.3 in² of open area per blower.</li>
+      <li>Each blower hangs on a steel bracket bolted to the outside face of the blower-side wall, axis along the wall. The outlet is rotated to top horizontal discharge, with the bottom of the outlet level with the raised duct inlet floor, 8.3 in above the top of the blocks.</li>
+      <li>The outlet bolts straight to a tapered 12 ga duct. It runs the full 2 ft wall thickness as a triangle in plan, from 4 in wide at the outer face to 48 in at the inner edge, and tapers from 5 in tall to 2 in. The top slopes down 25° toward the fire; the face end sits on the blocks and the inlet end is raised 8.3 in, so the floor slopes about 19°. The side plates run down to the wall cap and carry the duct, and a 2 in steel angle along the foot of each side plate takes two anchors into the block.</li>
+      <li>Nozzle face: 31 slots per 4 ft duct, each 1 in long × ½ in tall with flat top and bottom and semicircular ends, ½ in apart (1½ in pitch). That's 13.8 in² of open area per blower.</li>
       <li>Estimated operating point per blower: about 650 to 860 CFM at 4.7 to 7.1 in static pressure, with jet velocity around 45 to 55 m/s (slot discharge coefficient 0.62 to 1.0). That's 160 to 215 CFM per foot of curtain.</li>
     </ul>
 
@@ -94,7 +94,7 @@ a{color:inherit}
     <ul>
       <li>Outside footprint 12 ft × (length + 4 ft).</li>
       <li>No floor: the blocks sit directly on the dirt.</li>
-      <li>Housing and motor sizes are approximate (17 in scroll, 9 × 14 in motor). The 4 × 5 in mouth is from your note.</li><li>The slot centreline is 1 in above the wall cap, at 8 ft 1 in above grade. The blower housing and motor sit outside the wall, with the housing centre about 8 in below the wall top.</li>
+      <li>Housing and motor sizes are approximate (17 in scroll, 9 × 14 in motor). The 4 × 5 in mouth is from your note.</li><li>The slot centreline is 1.1 in above the wall cap. The blower housing and motor sit outside the wall, with the housing centre roughly level with the wall top.</li>
     </ul>
     <p class="small" style="margin-top:14px">Sources: <a href="https://cdn.shopify.com/s/files/1/0972/5538/files/PW_Series_lit.pdf">Canarm PW Series literature</a>, <a href="https://assets.northerntool.com/products/706/documents/manuals/7064091.pdf">Northern Tool spec sheet</a>.</p>
   </aside>
@@ -244,15 +244,17 @@ const sh = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.recei
 
 // Geometry (ft). Blower hangs on a bracket on the outside face of the blower-side wall,
 // axis along x, outlet rotated to top horizontal discharge pointing across the firebox (+z).
-// Bottom of the outlet is level with the wall cap (y = 8), so the duct floor sits on the cap.
+// Rev D: the duct top slopes down 25 deg to the fire; the face end sits on the wall cap (y = 8) and the
+// inlet floor (= bottom of the blower outlet) is raised 8.3 in. Side plates run down to the cap.
 const IN = 1 / 12;
+const YW = 8;                      // wall cap
 const R = 17 / 24;                 // ~17 in scroll housing (approx.)
 const ZM = 0;                      // outlet mouth at the outer wall face
 const ZC = ZM - R - 0.05;          // housing centre, outboard of the wall
-const YB = 8;                      // duct floor = bottom of 4 x 5 in mouth = wall cap
+const YB = YW + 8.302 * IN;        // duct inlet floor = bottom of 4 x 5 in mouth
 const YC = YB + 5 * IN - R;        // housing centre height
 const ZF = 2;                      // slot face at inner edge of wall
-const SLOT_Y = YB + 1 * IN;        // slot centreline (face is 2 in tall)
+const SLOT_Y = YW + 1.11 * IN;     // slot centreline (face 2 in inside, floor on cap)
 
 function blower() {
   const g = new THREE.Group();
@@ -288,16 +290,30 @@ function blower() {
 }
 
 function triDuct() {
-  // plan: triangle 4 in wide at mouth -> 48 in at face; elevation: 5 in tall -> 2 in, flat floor
+  // plan: triangle 4 in wide at mouth -> 48 in at face. Side plates run from the wall cap up to the
+  // 25 deg top plate: 13.3 in tall at the inlet, 2.2 in at the face.
+  const g = new THREE.Group();
   const geo = new THREE.BoxGeometry(1, 1, 1);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const atFace = pos.getZ(i) > 0, top = pos.getY(i) > 0;
-    const hw = atFace ? 24 * IN : 2 * IN, h = atFace ? 2 * IN : 5 * IN;
-    pos.setXYZ(i, Math.sign(pos.getX(i)) * hw, top ? YB + h : YB, atFace ? ZF : ZM);
+    const hw = atFace ? 24 * IN : 2 * IN, h = atFace ? 2.226 * IN : 13.41 * IN;
+    pos.setXYZ(i, Math.sign(pos.getX(i)) * hw, top ? YW + h : YW, atFace ? ZF : ZM);
   }
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, steel);
+  g.add(new THREE.Mesh(geo, steel));
+  // A1 base angles: L2x2 along the foot of each side plate, 25.5 in long starting 2 in from the inlet end
+  const wl = Math.hypot(22 * IN, 2), ang = Math.atan2(22 * IN, 2);
+  for (const sx of [-1, 1]) {
+    const s0 = 2 * IN, s1 = s0 + 25.5 * IN, sm = (s0 + s1) / 2;
+    const cx = sx * (2 * IN + 22 * IN * sm / wl), cz = ZM + 2 * sm / wl;
+    const nx = sx * Math.cos(ang), nz = -Math.sin(ang);
+    const flat = new THREE.Mesh(new THREE.BoxGeometry(2 * IN, .1875 * IN, 25.5 * IN), steel);
+    flat.position.set(cx + nx * IN, YW + .1875 * IN / 2, cz + nz * IN); flat.rotation.y = sx * ang; g.add(flat);
+    const up = new THREE.Mesh(new THREE.BoxGeometry(.1875 * IN, 2 * IN, 25.5 * IN), steel);
+    up.position.set(cx + nx * .2 * IN, YW + IN, cz + nz * .2 * IN); up.rotation.y = sx * ang; g.add(up);
+  }
+  return g;
 }
 
 const slotGeo = (() => {
@@ -314,10 +330,10 @@ function buildMachinery() {
     const xc = 2 + 4 * i + 2;
     const b = blower(); b.position.x = xc; machGroup.add(b);
     const d = triDuct(); d.position.x = xc; machGroup.add(d);
-    // 32 slots: 1 in x 0.5 in stadiums on 1.5 in pitch across the 48 in face
-    for (let k = 0; k < 32; k++) {
+    // 31 slots: 1 in x 0.5 in stadiums on 1.5 in pitch across the 48 in face
+    for (let k = 0; k < 31; k++) {
       const m = new THREE.Mesh(slotGeo, darkMat);
-      m.position.set(xc - 24 * IN + .75 * IN + 1.5 * IN * k, SLOT_Y, ZF + .003); machGroup.add(m);
+      m.position.set(xc - 22.5 * IN + 1.5 * IN * k, SLOT_Y, ZF + .003); machGroup.add(m);
     }
   }
   sh(machGroup);
