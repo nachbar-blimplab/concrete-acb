@@ -19,7 +19,7 @@ All blocks are 2 × 2 ft in section.
 | 2 × 2 × 6 ft | One per wall per course | 3,600 lb |
 | 2 × 2 × 4 ft | One per end wall per course; long walls get one per course plus one per extra 4 ft module | 2,400 lb |
 
-The 8 ft cube needs no 8 ft blocks. 8 ft blocks could replace pairs of 4 ft blocks on the long walls of longer units, but that breaks the "one 4 ft column per module" rule, so they are left out for now.
+Only 4 ft and 6 ft blocks are used.
 
 ## Course pattern (pinwheel)
 
@@ -34,8 +34,8 @@ Coordinates in feet: x along the length (outside 0 to X = L+4, inside 2 to L+2),
 | Far side (z 10–12) | x 2 to L+4 (laps far corner) | x 0 to L+2 (laps near corner) |
 | Near end (x 0–2) | z 2–12 (laps far-side corner) | z 0–10 (laps blower-side corner) |
 
-- Every wall starts with its 6 ft block at its low-coordinate end, then 4 ft blocks.
-- The walls shift 2 ft between courses, so the 6/4 joint moves 2 ft too. For example, the blower-side wall has its joint at x = 6 ft on odd courses and at x = 8 ft on even courses. No vertical joint lines up with one in the course above or below, and each corner alternates which wall runs through it.
+- Every 6 ft block sits at a corner, the same corner of its wall in every course, arranged consistently around the pinwheel (Dan, 2026-12-07): at the near-corner end of the blower-side wall (x 0–6 odd, 2–8 even), the blower-side end of the far end wall (z 0–6 / 2–8), the far-corner end of the far side (x L–L+4 / L-2–L+2), and the far-side end of the near end wall (z 6–12 / 4–10). It laps through its corner in one course and butts against the crossing wall in the next, as the pinwheel reverses.
+- The walls shift 2 ft between courses, so the 6/4 joint moves 2 ft too. For example, the blower-side wall has its 6/4 joint at x = 6 ft on odd courses and at x = 8 ft on even courses. No vertical joint lines up with one in the course above or below, and each corner alternates which wall runs through it.
 - Longer units: each 4 ft module adds one 4 ft block per long wall per course. End walls stay 6 + 4.
 - A script check confirmed no overlaps, no gaps and no aligned joints for L = 8 to 32 ft.
 
