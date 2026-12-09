@@ -95,6 +95,10 @@ a{color:inherit}
     <p class="small" style="margin-top:14px">Sources: <a href="https://cdn.shopify.com/s/files/1/0972/5538/files/PW_Series_lit.pdf">Canarm PW Series literature</a>, <a href="https://assets.northerntool.com/products/706/documents/manuals/7064091.pdf">Northern Tool spec sheet</a>.</p>
   </aside>
 </div>
+<script>
+// Show any start-up failure instead of hanging on "Loading 3D model..."
+window.addEventListener('error', e => { const d = document.getElementById('load'); if (d) d.textContent = 'The 3D model could not start: ' + (e.message || 'script error') + '. Try reloading, or open the file in Safari.'; });
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
@@ -140,6 +144,7 @@ function layout(L) {
 }
 
 // ---------- three.js setup ----------
+if (typeof THREE === 'undefined') throw new Error('three.js library did not load');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
